@@ -345,6 +345,12 @@ class TeamManager(roles.StrategyManager):
                 for key in insight['evidence_ids']:
                     evidence(key, role, seen)
                 prose(insight['text'])
+        health_path = self.output / 'financial_health.json'
+        if health_path.is_file():
+            import financial_health
+            scorecard = json.loads(health_path.read_text(encoding='utf-8'))
+            lines.extend(financial_health.render_report_record(scorecard).splitlines())
+            lines.append('')
         path = self.output / "compiled_report.md"
         path.write_text("\n".join(lines), encoding="utf-8")
         (self.output / "report.md").write_text(path.read_text(encoding="utf-8"), encoding="utf-8")

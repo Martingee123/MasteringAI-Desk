@@ -147,10 +147,44 @@ def load_verifier_sources(folder):
         raise ValueError(f"Required Lab 03 input missing: saved filing texts in {folder}")
     facts = {p.name: json.loads(p.read_text(encoding="utf-8")) for p in folder.glob("*facts.json")
              if p.name == "facts.json" or p.name.endswith("_facts.json")}
+    health_path = folder / "financial_health.json"
+    health = None
+    if health_path.is_file():
+        import financial_health
+        raw_path = folder / "companyfacts.json"
+        history_path = folder / "filing_history.json"
+        submissions_path = folder / "submissions.json"
+        if not all(p.is_file() for p in (raw_path, history_path, submissions_path)):
+            raise ValueError("Financial health verification is missing saved SEC source inputs.")
+        raw = json.loads(raw_path.read_text(encoding="utf-8"))
+        history = json.loads(history_path.read_text(encoding="utf-8"))
+        submissions = json.loads(submissions_path.read_text(encoding="utf-8"))
+        subject = facts.get("facts.json", {})
+        company = subject.get("company", {})
+        health = financial_health.calculate(raw, subject, history, submissions, company)
+        saved_health = json.loads(health_path.read_text(encoding="utf-8"))
+        if saved_health != health:
+            raise ValueError("Saved financial health inputs or scorecard differ from SEC Company Facts.")
     report = report_path.read_text(encoding="utf-8")
     if not report.splitlines() or not report.splitlines()[0].startswith("Filings read:"):
         raise ValueError("Required Lab 03 filings line is missing from the compiled report.")
-    return {"compiled_report": report, "saved_filing_texts": texts, "saved_facts": facts}
+    if health is not None:
+        import financial_health
+        scorecard_records = []
+        for match in RECORD.finditer(report):
+            payload = json.loads(match[1])
+            if payload.get('record', {}).get('kind') == 'financial_health':
+                scorecard_records.append((payload, match[2]))
+        expected_payload = {"id": "financial_health",
+                            "record": {"kind": "financial_health", "scorecard": health},
+                            "source": {"file": "financial_health.json"}}
+        if (len(scorecard_records) != 1 or scorecard_records[0][0] != expected_payload or
+                scorecard_records[0][1].rstrip("\n") != financial_health.render_section(health).rstrip("\n")):
+            raise ValueError("Compiled financial health section differs from its verified SEC inputs.")
+    result = {"compiled_report": report, "saved_filing_texts": texts, "saved_facts": facts}
+    if health is not None:
+        result["financial_health"] = health
+    return result
 
 
 def find_fact(claim, records):
@@ -338,6 +372,25 @@ class Verifier:
         row = payload["record"]
         kind = row["kind"]
         saved = fact_records(sources["saved_facts"])
+        if kind == "financial_health":
+            import financial_health
+            expected = sources.get("financial_health")
+            valid = (expected is not None and payload == {"id": "financial_health",
+                     "record": {"kind": "financial_health", "scorecard": expected},
+                     "source": {"file": "financial_health.json"}}
+                     and visible.rstrip("\n") == financial_health.render_section(expected).rstrip("\n"))
+            checks = []
+            for key, metric in financial_health.METRICS:
+                record = expected["metrics"][key]["current"] if expected else {}
+                source_rows = [fact for fact in (record.get("inputs") or {}).values() if fact]
+                source = "; ".join(source_label(fact) for fact in source_rows)
+                claim = "N/A (" + str(record.get("reason")) + ")" if record.get("value") is None else str(record["value"])
+                checks.append(self.add(claim, "correct" if valid else "unsupported",
+                    "Recomputed from exact-period SEC Company Facts with formula and source provenance."
+                    if valid else "Financial health section or source inputs differ from the saved SEC evidence.",
+                    source=source, definition=financial_health.FORMULAS[key],
+                    period=str(record.get("period")), financial_health=True))
+            return visible, checks
         if kind == "xbrl_fact":
             canonical = find_fact(row, saved)
             displayed = next((XBRL.match(line) for line in visible.splitlines() if XBRL.match(line)), None)

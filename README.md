@@ -24,6 +24,10 @@ No model chooses the execution order. The seeker runs as a pipeline step in scre
 
 The worksheet join is **PIPELINE**: the team saves filing evidence in the shared run folder, then the worksheet reads those saved files. Python assembles the verified team report and the worksheet's final View and Conviction section. The numeric hook checks the saved team report, worksheet skill output, and assembled final report before completion. A role may quote a skill output file with attribution but must not recompute its numbers.
 
+## Financial Health & Distress Monitor
+
+The verified team report includes a deterministic scorecard calculated from saved SEC Company Facts. It reports current ratio (current assets / current liabilities), quick ratio ((cash and cash equivalents + net current receivables) / current liabilities, excluding inventory and investments), operating margin (annual operating income / annual revenue), total debt / equity (current portion plus noncurrent long-term debt / equity, excluding other short-term borrowings and leases), and interest coverage (annual operating income / annual interest expense). Each input retains its XBRL tag, source value, currency/unit, reporting period, filing form, and accession; year-over-year values appear only when periods align. Missing, conflicting, zero-denominator, negative-equity, or incompatible inputs are reported as N/A with a reason. Financial-sector issuers (SEC SIC 6000–6799), and issuers whose SIC cannot be established, receive N/A because generic corporate ratios are not comparable. Interpretations state the supported relationship only; there is no composite score, probability, or investment recommendation.
+
 See [Checkpoint 3](CHECKPOINT-3.md) for the file-boundary diagram, completed AMD evaluation, partner filing checks, and PANW live record awaiting the final commit.
 
 ## Installation and local configuration

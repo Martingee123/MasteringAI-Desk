@@ -475,6 +475,24 @@ def collect_facts(client, company, output, prefix=""):
     save_json(output / f"{prefix}companyfacts.json", raw)
     facts = extract_facts(raw, company)
     facts['worksheet_inputs'] = worksheet_input_records(raw, company)
+    if prefix:
+        save_json(output / f"{prefix}facts.json", facts)
+        return facts
+    # This additional deterministic monitor does not alter Step 5 metrics.
+    # It consumes saved SEC Company Facts plus the SEC submissions/filing
+    # history already collected for this run and retains each source fact.
+    import financial_health
+    history_path = output / f"{prefix}filing_history.json"
+    submissions_path = output / f"{prefix}submissions.json"
+    if not history_path.is_file() or not submissions_path.is_file():
+        # Step-only and legacy fixtures may not have run SEC filing selection;
+        # do not manufacture a sector or filing provenance for those contexts.
+        save_json(output / f"{prefix}facts.json", facts)
+        return facts
+    history = json.loads(history_path.read_text(encoding="utf-8")) if history_path.is_file() else []
+    submissions = json.loads(submissions_path.read_text(encoding="utf-8")) if submissions_path.is_file() else {}
+    health = financial_health.calculate(raw, facts, history, submissions, company)
+    save_json(output / "financial_health.json", health)
     save_json(output / f"{prefix}facts.json", facts)
     return facts
 
