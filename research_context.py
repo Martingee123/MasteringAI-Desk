@@ -17,9 +17,13 @@ CORE_ROW = re.compile(r'^\s*(?:total\s+)?revenues?\b|^\s*net sales\b|diluted', r
 # Leave room for both schema copies, personas, peer records and bounded revisions.
 TEXT_BRIEF_LIMIT = 65_000
 
-# Research-only recognition: preserve literal captions, never expand or infer
-# amounts. Keep the semantic verifier's independent rules unchanged.
+# Preserve literal captions; recognize context without expanding or inferring
+# dates, units, or amounts. The semantic verifier keeps its own validation path.
 TABLE_UNIT = re.compile(UNIT.pattern + r'|\(\s*\$M\s*\)|\(\s*millions\b', re.I)
+PERCENT_TABLE_CAPTION = re.compile(
+    r'\b(?:expressed|shown|presented) as (?:a )?percentage(?:s)? of revenue\b|'
+    r'\b(?:expresses|shows|presents?)\b.{0,100}\bpercentage(?:s)? of revenue\b|'
+    r'\b(?:all amounts|items) (?:are )?percentages? of revenue\b', re.I)
 
 
 def _table_period_header(text):
@@ -69,11 +73,27 @@ def _bundles(rows, error_type):
                         for n in range(start, i)):
                     break
                 i += 1
+            # Certain filings place an explicit percentage-only table caption
+            # immediately before its decorative/header rows. Associate only
+            # this narrowly defined caption; never scan backward across prose.
+            # An immediately adjacent units/qualifier stack belongs to this
+            # table (for example units -> Unaudited -> decorative header row).
+            # Stop at any other prose or table so context cannot leak backward.
+            indexes_prefix = set()
+            cursor = start - 1
+            while cursor >= 0 and (not lines[cursor].strip() or
+                                   (TABLE_UNIT.search(lines[cursor]) and
+                                    not re.search(r'\d', lines[cursor])) or
+                                   TABLE_QUALIFIER.fullmatch(lines[cursor])):
+                indexes_prefix.add(cursor)
+                cursor -= 1
+            if cursor >= 0 and PERCENT_TABLE_CAPTION.search(lines[cursor]):
+                indexes_prefix.add(cursor)
         elif not _heading(lines[start]):
             while (i < len(rows) and lines[i].strip() and '|' not in lines[i] and
                    not _heading(lines[i]) and not re.search(r'[.!?;]$', lines[i-1].rstrip())):
                 i += 1
-        indexes = set(range(start, i))
+        indexes = set(range(start, i)) | (indexes_prefix if table else set())
         # Preserve the enclosing Item and nearest subsection heading.
         previous = [n for n in headings if n <= start]
         indexes.update(previous[-1:])
@@ -81,8 +101,8 @@ def _bundles(rows, error_type):
         missing = []
         if table:
             # Only this table's caption/rows can supply its units and columns.
-            units = [n for n in range(start, i) if TABLE_UNIT.search(lines[n])]
-            periods = [n for n in range(start, i) if _table_period_header(lines[n]) or
+            units = [n for n in set(range(start, i)) | indexes_prefix if TABLE_UNIT.search(lines[n])]
+            periods = [n for n in set(range(start, i)) | indexes_prefix if _table_period_header(lines[n]) or
                        (TABLE_UNIT.search(lines[n]) and len(re.findall(r'\b(?:19|20)\d{2}\b', lines[n])) >= 2)]
             indexes.update(units[-1:]); indexes.update(periods[-1:])
             scales=set(re.findall(r'\b(?:thousands|millions|billions|trillions)\b',
@@ -99,7 +119,10 @@ def _bundles(rows, error_type):
                 monetary = any('|' in lines[n] and re.search(r'\d', lines[n]) and
                                re.search(r'^\s*(?:total\s+)?revenues?\b|^\s*net sales\b', lines[n], re.I)
                                for n in range(start, i))
-                if not units and (monetary or not any(re.search(r'per.share|\bEPS\b', lines[n], re.I) for n in range(start, i))):
+                percent_only = any(PERCENT_TABLE_CAPTION.search(lines[n]) for n in indexes_prefix) and not any(
+                    '$' in lines[n] or re.search(r'\b(?:USD|EUR|GBP|CAD|AUD|JPY)\b', lines[n], re.I)
+                    for n in range(start, i))
+                if not units and not percent_only and (monetary or not any(re.search(r'per.share|\bEPS\b', lines[n], re.I) for n in range(start, i))):
                     missing.append('units/scale for table')
                 if not periods:
                     missing.append('period/column headers for table')

@@ -20,6 +20,7 @@ RECORD = re.compile(r"<!-- desk-record (.*?) -->\s*\n(.*?)<!-- /desk-record -->"
 PROSE = re.compile(r"<!-- desk-prose -->\s*\n(.*?)<!-- /desk-prose -->", re.S)
 THESIS = re.compile(r"<!-- advisor-thesis -->.*?<!-- /advisor-thesis -->", re.S)
 LEGACY_THESIS = re.compile(r"(?ms)^Thesis:.*?(?=^Deciding number:|^## |\Z)")
+DESK_RECORD_METADATA = re.compile(r"<!-- desk-record .*? -->")
 XBRL = re.compile(r"^(.+?):\s+(-?[\d.,]+(?:[eE][+-]?\d+)?)\s+(\S+)\s+\[([^;]+);\s*([^;]+);\s*(instant|\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2});\s*(.*?)\]$")
 
 
@@ -39,6 +40,18 @@ def semantic_response_schema(ids):
         "type": "object", "properties": {key: {"$ref": "#/$defs/semantic_check"} for key in ids},
         "required": list(ids), "additionalProperties": False}}, "required": ["checks"],
         "additionalProperties": False, "$defs": {"semantic_check": check}}
+
+
+def semantic_request_report(original):
+    """Return the exact compiled-report text used to plan semantic requests.
+
+    Keep thesis redaction and desk-record metadata removal in one place so
+    saved-request validation can compare the same line-numbered text.
+    """
+    report = THESIS.sub("[Investment Advisor thesis skipped by Verifier]", original)
+    if not THESIS.search(original):
+        report = LEGACY_THESIS.sub("[Investment Advisor thesis skipped by Verifier]\n\n", report, count=1)
+    return DESK_RECORD_METADATA.sub("", report)
 
 
 def load_semantic_response(content):
@@ -545,7 +558,7 @@ class Verifier:
         try:
             if instructions is None:
                 instructions = (Path(__file__).resolve().parent / "roles/verifier.txt").read_text(encoding="utf-8")
-            batches = plan_batches(model_checks, sources, re.sub(r"<!-- desk-record .*? -->", "", report),
+            batches = plan_batches(model_checks, sources, semantic_request_report(original),
                                    instructions, semantic_response_schema, normalized, SemanticResponseError)
             write_json(output / "verifier_semantic_batches.json", {
                 "expected_ids": expected_ids, "aliases": aliases,

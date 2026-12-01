@@ -12,6 +12,10 @@ UNIT = re.compile(r'\bin (?:thousands|millions|billions)\b|\b(?:amounts|dollars|
                   r'[$\u20ac\u00a3]\s*(?:thousands|millions|billions|trillions)\b|'
                   r'except.{0,45}per.share|\b(?:USD|EUR|GBP|CAD|AUD|JPY)\b', re.I)
 ABBREVIATED_MILLIONS = re.compile(r'\(\s*\$M\s*\)', re.I)
+PERCENT_TABLE_CAPTION = re.compile(
+    r'\b(?:expressed|shown|presented) as (?:a )?percentage(?:s)? of revenue\b|'
+    r'\b(?:expresses|shows|presents?)\b.{0,100}\bpercentage(?:s)? of revenue\b|'
+    r'\b(?:all amounts|items) (?:are )?percentages? of revenue\b', re.I)
 TABLE_QUALIFIER = re.compile(r'^\s*(?:\(\s*unaudited\s*\)|unaudited)\s*$', re.I)
 PERIOD = re.compile(r'\b(?:weeks?|months?|years?|quarters?) (?:ended|ending)\b|fiscal years? (?:ends?|ended)|'
                     r'references to.{0,70}(?:relate|refer)|\b(?:FY\s*)?(?:19|20)\d{2}\s+(?:versus|vs\.?|compared to)\s+(?:19|20)\d{2}', re.I)
@@ -58,6 +62,22 @@ def _year_columns(line):
     return True
 
 
+def _annual_date_columns(line):
+    """Recognize full dates split across annual columns, retaining source text."""
+    cells = [cell.strip() for cell in line.split('|') if cell.strip()]
+    date_cell = re.compile(
+        r'(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|'
+        r'Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|'
+        r'Dec(?:ember)?)\s+\d{1,2},?\s+(?:19|20)\d{2}', re.I)
+    dates = [cell for cell in cells if date_cell.fullmatch(cell)]
+    if len(dates) < 2 or len(set(date.lower() for date in dates)) < 2:
+        return False
+    return all(date_cell.fullmatch(cell) or re.fullmatch(
+        r'(?:percentage|percent|%)?\s*change(?:\s+(?:Y/Y|YoY|year.over.year))?'
+        r'(?:\s*\*)?|(?:fiscal\s+)?years?(?:\s+ended)?|[$%]', cell, re.I)
+        for cell in cells)
+
+
 def _comparison_period_header(line):
     return bool(re.fullmatch(r'\s*(?:fiscal\s+)?(?:year|quarter)\s+(?:19|20)\d{2}\s+'
                             r'(?:compared\s+(?:with|to)|versus|vs\.?)\s+'
@@ -67,9 +87,15 @@ def _comparison_period_header(line):
 def _split_date_header(line):
     # Some tables put the common month/day above separate year columns. Keep
     # this literal header without inventing a date or treating body rows as dates.
-    return bool(re.fullmatch(
-        r'[\s|]*(?:January|February|March|April|May|June|July|August|September|October|November|December)'
-        r'\s+\d{1,2},?[\s|]*(?:Change[\s|]*)?', line, re.I))
+    month_date = (r'(?:January|February|March|April|May|June|July|August|September|October|'
+                  r'November|December)\s+\d{1,2},?')
+    if re.fullmatch(r'[\s|]*' + month_date + r'[\s|]*(?:Change[\s|]*)?', line, re.I):
+        return True
+    cells = [cell.strip() for cell in line.split('|') if cell.strip()]
+    dates = [cell for cell in cells if re.fullmatch(month_date, cell, re.I)]
+    return len(dates) >= 2 and len(set(date.lower() for date in dates)) >= 2 and all(
+        re.fullmatch(month_date + r'|(?:percentage|percent|%)?\s*change', cell, re.I)
+        for cell in cells)
 
 
 def _period_header(line):
@@ -85,11 +111,16 @@ def _period_header(line):
                           re.fullmatch(r'(?:%\s*)?change|[$%]', cell, re.I)
                           for i, cell in enumerate(cells)))
     compact_quarter = r"Q[1-4](?:\s*'\s*\d{2}|\s+(?:19|20)\d{2})"
+    comparison = r'(?:Y/Y|YoY|Q/Q|QoQ|(?:%\s*)?change)(?:\s*\*)?'
     compact_columns = (any(re.fullmatch(compact_quarter, cell, re.I) for cell in cells) and
-                       all(re.fullmatch(compact_quarter + r'|Y/Y|YoY|Q/Q|QoQ|(?:%\s*)?change|[$%]',
+                       all(re.fullmatch(compact_quarter + r'|' + comparison + r'|[$%]',
                                         cell, re.I) for cell in cells))
+    fiscal_comparison = r'(?:Y/Y|YoY|Q/Q|QoQ|(?:%\s*)?change)(?:\s*\*)?|[$%]'
+    fiscal_columns = fiscal_columns or (len(quarters) >= 2 and all(
+        i == 0 or i in quarters or re.fullmatch(fiscal_comparison, cell, re.I)
+        for i, cell in enumerate(cells)))
     return bool(PERIOD.search(line) or (DATE.search(line) and not remainder) or
-                _year_columns(line) or _comparison_period_header(line) or _split_date_header(line) or
+                _year_columns(line) or _annual_date_columns(line) or _comparison_period_header(line) or _split_date_header(line) or
                 fiscal_columns or compact_columns)
 
 
@@ -222,7 +253,8 @@ class EvidenceSelector:
                     if reached_header and '|' in previous and re.search(r'\d',previous) and not is_header:
                         break  # A body row above these headers belongs to an earlier table.
                     if ('|' not in previous and previous.strip() and not UNIT.search(previous)
-                            and not ABBREVIATED_MILLIONS.search(previous) and not is_header
+                            and not ABBREVIATED_MILLIONS.search(previous)
+                            and not PERCENT_TABLE_CAPTION.search(previous) and not is_header
                             and not TABLE_QUALIFIER.fullmatch(previous)):
                         break
                     reached_header = reached_header or is_header
@@ -231,6 +263,14 @@ class EvidenceSelector:
                    if UNIT.search(lines[i]) or ABBREVIATED_MILLIONS.search(lines[i])]
             periods=[i for i in range(context_start,anchor+1) if _period_header(lines[i])]
             selected.update(i for i in range(context_start,anchor+1) if TABLE_QUALIFIER.fullmatch(lines[i]))
+            percent_caption = any(PERCENT_TABLE_CAPTION.search(lines[i])
+                                  for i in range(context_start, anchor + 1))
+            percent_only = percent_caption and not any(
+                '$' in lines[i] or re.search(r'\b(?:USD|EUR|GBP|CAD|AUD|JPY)\b', lines[i], re.I)
+                for i in range(context_start, anchor + 1) if '|' in lines[i])
+            if percent_only:
+                selected.update(i for i in range(context_start, anchor + 1)
+                                if PERCENT_TABLE_CAPTION.search(lines[i]))
             caption_scales=set(re.findall(r'\b(?:thousands|millions|billions|trillions)\b',
                                           '\n'.join(lines[i] for i in units), re.I))
             if len({scale.lower() for scale in caption_scales}) > 1:
@@ -307,7 +347,7 @@ class EvidenceSelector:
             # a claimed period or matching fact alone is not source context.
             financial_table='|' in target and bool(re.search(r'[A-Za-z]{2}',target)) and bool(re.search(r'\d',target)) and not _period_header(target)
             if financial_table:
-                if not (units or re.search(r'per.share|\bEPS\b',target,re.I)):
+                if not (units or percent_only or re.search(r'per.share|\bEPS\b',target,re.I)):
                     self.fail(check, f'is missing units/scale context for {filename}, line {anchor+1}')
             explicit_period=bool(re.fullmatch(r'\d{4}-\d{2}-\d{2}',str(check.get('period',''))))
             if financial_table or (MONEY.search(target) and explicit_period):

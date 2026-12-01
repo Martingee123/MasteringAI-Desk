@@ -34,6 +34,24 @@ def excerpt(text, original):
             raise ValueError('Saved semantic request differs from its cited source lines.')
 
 
+def validate_semantic_context(context, snapshot, *, has_checks):
+    """Validate saved request excerpts against the exact normalized inputs."""
+    from desk_verifier import semantic_request_report
+    if set(context) != {'compiled_report', 'saved_filing_texts', 'saved_facts'}:
+        raise ValueError('Unexpected saved semantic context.')
+    report_text = semantic_request_report(snapshot['compiled_report'])
+    if has_checks:
+        excerpt(context['compiled_report'], report_text)
+    elif context['compiled_report'] != report_text.splitlines()[0]:
+        raise ValueError('Saved empty-batch report context changed.')
+    for name, text in context['saved_filing_texts'].items():
+        if name not in snapshot['saved_filing_texts']:
+            raise ValueError('Unknown saved semantic source.')
+        excerpt(text, snapshot['saved_filing_texts'][name])
+    if not subset(context['saved_facts'], snapshot['saved_facts']):
+        raise ValueError('Saved semantic facts differ from the verification inputs.')
+
+
 def validate_verification(folder, expected=None):
     """Validate completed saved results, without executing any Verifier or model.
 
@@ -91,7 +109,6 @@ def validate_verification(folder, expected=None):
     fields = ('id', 'original', 'mark', 'reason', 'file', 'quote', 'candidate_quote',
               'period', 'definition', 'semantic', 'quoted_input', 'source_binding', 'calculation_context')
     combined, scheduled = {}, []
-    report_text = re.sub(r'<!-- desk-record .*? -->', '', snapshot['compiled_report'])
     for index, batch in enumerate(plan['batches'], 1):
         if batch['batch'] != index:
             raise ValueError('Saved semantic batches are out of order.')
@@ -109,18 +126,7 @@ def validate_verification(folder, expected=None):
         if task_checks != [{k: semantic[key][k] for k in fields if k in semantic[key]} for key in ids]:
             raise ValueError('Saved semantic request does not match its code checks.')
         context = request['context']
-        if set(context) != {'compiled_report', 'saved_filing_texts', 'saved_facts'}:
-            raise ValueError('Unexpected saved semantic context.')
-        if ids:
-            excerpt(context['compiled_report'], report_text)
-        elif context['compiled_report'] != report_text.splitlines()[0]:
-            raise ValueError('Saved empty-batch report context changed.')
-        for name, text in context['saved_filing_texts'].items():
-            if name not in snapshot['saved_filing_texts']:
-                raise ValueError('Unknown saved semantic source.')
-            excerpt(text, snapshot['saved_filing_texts'][name])
-        if not subset(context['saved_facts'], snapshot['saved_facts']):
-            raise ValueError('Saved semantic facts differ from the verification inputs.')
+        validate_semantic_context(context, snapshot, has_checks=bool(ids))
         answers = validate_semantic_response(answer, ids)
         if combined.keys() & answers.keys():
             raise ValueError('Duplicate saved semantic results.')
