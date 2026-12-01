@@ -23,6 +23,7 @@ Desktop.ini
 
 # Generated research downloads and Python bytecode
 research_data/
+.cache/sec/
 __pycache__/
 .crewai/
 

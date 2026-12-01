@@ -113,9 +113,12 @@ def save_json(path, value):
 
 
 def save_document(client, url, output, stem):
+    output = Path(output)
+    target = output / stem
+    target.parent.mkdir(parents=True, exist_ok=True)
     response = client.get(url)
     if response.content.startswith(b"%PDF"):
-        (output / f"{stem}.pdf").write_bytes(response.content)
+        target.with_suffix(".pdf").write_bytes(response.content)
         try:
             text = "\n".join(page.extract_text() or "" for page in PdfReader(BytesIO(response.content)).pages)
         except Exception as exc:
@@ -124,9 +127,9 @@ def save_document(client, url, output, stem):
             raise DeskError(f"PDF {url} has no extractable text (OCR would be required).")
     else:
         html = client.text(url)
-        (output / f"{stem}.html").write_text(html, encoding="utf-8")
+        target.with_suffix(".html").write_text(html, encoding="utf-8")
         text = plain_text(html)
-    path = output / f"{stem}.txt"
+    path = target.with_suffix(".txt")
     path.write_text(text, encoding="utf-8")
     return str(path)
 
@@ -231,6 +234,31 @@ def select_filings(client, company, output):
         archive = archives.pop(0)
         older = client.json(f"https://data.sec.gov/submissions/{archive['name']}")
         history.extend(rows_from_columns(older))
+    # Keep the latest amendment for each selected filing as a distinct accession.
+    # It is supplemental evidence: the original 10-K/10-Q/release selection and
+    # the numeric verification rules remain unchanged.
+    amendments = []
+    for amendment_form, base_form in (("10-K/A", "10-K"), ("10-Q/A", "10-Q"), ("8-K/A", "8-K")):
+        base_filing = selected.get(base_form)
+        if not base_filing:
+            continue
+        base_period = base_filing.get("reportDate")
+        candidates = [row for row in sorted(
+            history, key=lambda item: (item.get("filingDate", ""), item.get("accessionNumber", "")), reverse=True)
+            if row.get("form") == amendment_form
+            and base_period
+            and row.get("reportDate") == base_period
+            and row.get("filingDate", "") >= base_filing.get("filingDate", "")]
+        for candidate in candidates:
+            if amendment_form == "8-K/A":
+                if candidate.get("items") and not re.search(r"\b2\.02\b", candidate["items"]):
+                    continue
+                base, _ = filing_urls(company, candidate)
+                document = plain_text(client.text(urljoin(base, candidate["primaryDocument"])))
+                if not re.search(r"\bItem\s*2\s*\.\s*02\b", document, re.I):
+                    continue
+            amendments.append(index_metadata(client, company, candidate))
+    selected["amendments"] = amendments
     ordered = sorted(history, key=lambda row: (row.get("filingDate", ""), row["accessionNumber"]), reverse=True)
     save_json(output / "filing_history.json", ordered)
     print(f"Loaded {len(history)} filings; full loaded listing saved to filing_history.json.")
@@ -268,6 +296,18 @@ def download_documents(client, selected, output):
             paths["release"] = save_document(client, exhibit["url"], output, "earnings_release")
             filing["release_url"] = exhibit["url"]
             print(f"Saved earnings_release.txt (Exhibit 99.1): {exhibit['url']}")
+    for amendment in selected.get("amendments", []):
+        accession = amendment["accessionNumber"]
+        stem = f"amendments/{amendment['form'].replace('/', '_')}_{accession.replace('-', '_')}"
+        save_document(client, amendment["document_url"], output, stem)
+        amendment["saved_primary"] = stem + ".txt"
+        if amendment["form"] == "8-K/A":
+            exhibits = [doc for doc in amendment.get("documents", [])
+                        if re.fullmatch(r"EX-99\.0?1", doc["type"], re.I)]
+            if exhibits:
+                exhibit_stem = stem + "_exhibit_99_1"
+                save_document(client, exhibits[0]["url"], output, exhibit_stem)
+                amendment["saved_exhibit"] = exhibit_stem + ".txt"
     save_json(output / "filings.json", selected)
     return paths
 

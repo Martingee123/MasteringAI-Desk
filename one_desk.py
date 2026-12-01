@@ -18,6 +18,7 @@ import shutil
 import sys
 import tempfile
 import time
+from sec_cache import PersistentSECCache
 
 ROOT = Path(__file__).resolve().parent
 ORDER = ('Seeker', 'Selection', 'Agent team', 'Worksheet', 'Numeric hook', 'Final report')
@@ -56,11 +57,12 @@ def part(name):
 
 
 class SavedSEC:
-    """One shared SEC transport, with URL-keyed on-disk responses for all parts."""
-    def __init__(self, folder, user_agent):
+    """Shared SEC transport with run-local evidence and persistent accession reuse."""
+    def __init__(self, folder, user_agent, *, cache=None, transport=None):
         import spinoff_seeker as seeker
         self.folder = Path(folder)
-        self.transport = seeker.SEC(user_agent, archive=self.folder/'sec_sources')
+        self.persistent_cache = cache or PersistentSECCache(ROOT/'.cache'/'sec')
+        self.transport = transport or seeker.SEC(user_agent, archive=self.folder/'sec_sources')
 
     def relocate(self, folder):
         self.folder = folder
@@ -82,7 +84,38 @@ class SavedSEC:
             response.status_code, response.url, response._content = 200, url, path.read_bytes()
             response.encoding = 'utf-8'
             return response
-        return self.transport.get(url)
+        cached = self.persistent_cache.load(url, with_metadata=True)
+        content, cache_metadata = cached if cached is not None else (None, None)
+        if content is not None:
+            import requests
+            response = requests.Response()
+            response.status_code, response.url, response._content = 200, url, content
+            response.encoding = 'utf-8'
+            self._save_run_copy(url, content, cache_metadata)
+            return response
+        response = self.transport.get(url)
+        if response.status_code == 200:
+            cacheable = self.persistent_cache.store(url, response.content)
+            self._save_run_copy(url, response.content, {
+                'stored_at': datetime.now().astimezone().isoformat(),
+                'policy': 'immutable-sec-accession-v1' if cacheable else 'network-refresh-only',
+            })
+        return response
+
+    def _save_run_copy(self, url, content, cache_metadata):
+        """Materialize persistent hits as ordinary immutable run evidence."""
+        key = hashlib.sha256(url.encode()).hexdigest()
+        path = self.folder/'sec_sources'/(key+'.bin')
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+        write_json(path.with_suffix('.json'), {
+            'url': url,
+            'sha256': hashlib.sha256(content).hexdigest(),
+            'retrieved_at': cache_metadata['stored_at'],
+            'cache_policy': cache_metadata['policy'],
+            'cache_reused_at': datetime.now().astimezone().isoformat()
+                if cache_metadata['policy'] == 'immutable-sec-accession-v1' else None,
+        })
 
     def text(self, url):
         return self.get(url).content.decode('utf-8-sig', errors='replace')
@@ -160,6 +193,15 @@ def filing_inventory(folder):
     records = []
     if (folder/'filings.json').is_file():
         for label, row in read_json(folder/'filings.json').items():
+            if label == 'amendments':
+                for amendment in row:
+                    accession = amendment.get('accessionNumber', '')
+                    form = amendment.get('form', '')
+                    forms[accession] = form
+                    for filename in (amendment.get('saved_primary'), amendment.get('saved_exhibit')):
+                        if filename and (folder/filename).is_file():
+                            records.append(f'{filename} ({form} {accession})')
+                continue
             accession = row.get('accessionNumber', '')
             forms[accession] = row.get('form', label)
             for filename in (label+'.txt', 'earnings_release.txt' if label == '8-K' else ''):
