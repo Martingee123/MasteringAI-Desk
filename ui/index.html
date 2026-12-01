@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Team 9 One Desk</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <p class="eyebrow">TEAM 9 · FIN 67110</p>
+    <h1>One Desk</h1>
+    <p>Run the complete fixed-order research workflow and review its verified output.</p>
+  </header>
+  <main>
+    <section class="card" aria-labelledby="run-heading">
+      <h2 id="run-heading">Start a run</h2>
+      <form id="run-form">
+        <label for="ticker">Ticker</label>
+        <input id="ticker" name="ticker" required maxlength="20" pattern="[A-Za-z][A-Za-z0-9.-]{0,19}"
+               placeholder="e.g. MRVL" autocomplete="off" spellcheck="false">
+        <label for="mode">Run mode</label>
+        <select id="mode" name="mode">
+          <option value="analysis">Standard analysis · runs/desk</option>
+          <option value="live">Live earnings · runs/live</option>
+        </select>
+        <button id="run-button" type="submit" disabled>Run Analysis</button>
+      </form>
+      <p class="note">This starts the full One Desk CLI pipeline. Live runs use SEC and model access configured locally.</p>
+    </section>
+
+    <div id="error" class="error" role="alert" hidden></div>
+
+    <section class="card" aria-labelledby="progress-heading">
+      <div class="progress-head">
+        <h2 id="progress-heading">Workflow progress</h2>
+        <span id="status" class="status">Ready</span>
+      </div>
+      <p id="current-stage" role="status">Enter a ticker to begin.</p>
+      <p class="elapsed">Elapsed: <span id="elapsed">0.0</span>s <span id="stage-elapsed"></span></p>
+      <ol id="stages" aria-label="One Desk stages" aria-live="polite"></ol>
+    </section>
+
+    <section id="reports" class="card" aria-labelledby="reports-heading" hidden>
+      <div class="progress-head">
+        <h2 id="reports-heading">Verified reports</h2>
+        <button id="download-verified" class="secondary" type="button">Download verified report</button>
+      </div>
+      <details open>
+        <summary>Verified team report</summary>
+        <pre id="verified-report"></pre>
+      </details>
+      <details>
+        <summary>Final One Desk report</summary>
+        <pre id="desk-report"></pre>
+      </details>
+    </section>
+
+    <footer>Local interface · the browser connects only to 127.0.0.1.</footer>
+  </main>
+</body>
+</html>

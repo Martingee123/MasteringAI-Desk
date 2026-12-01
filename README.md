@@ -54,6 +54,16 @@ python -B -u one_desk.py --continue "runs/desk/SAVED_PARTIAL_DESK_RUN"
 python -B -u one_desk.py --finalize "runs/live/SAVED_PARTIAL_DESK_RUN"
 ```
 
+### Local graphical interface
+
+Start the browser interface from the repository root:
+
+```sh
+python -B -u agent_team_ui.py
+```
+
+The local server binds only to `127.0.0.1` and opens the printed address in your browser. Enter a ticker, then choose Standard analysis (`runs/desk`) or Live earnings (`runs/live`). Both modes launch the complete `one_desk.py` workflow and use the same local configuration and evidence checks as the CLI.
+
 Screen defaults to a 90-calendar-day distribution cutoff. Each execution uses one shared folder, by default under `runs/desk/<TICKER>_<timestamp>/`; `--output-root "runs/live"` selects the live-run root. The completed final report is `desk_report.md`, alongside `verified_report.md`, the timestamped worksheet Markdown/evidence JSON, `view.json`, and `desk_manifest.json`. Full generated runs remain local; minimum Lab 09 review evidence is preserved under `evidence/lab09/`.
 
 Replay uses only the completed run's saved evidence and must not fetch missing evidence. It validates hashes, reruns saved-evidence checks, and requires byte-identical final-report composition. Missing or changed evidence fails; replay makes no SEC/model calls and does not read the live workbook.
