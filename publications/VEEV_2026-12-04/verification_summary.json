@@ -1,0 +1,45 @@
+{
+  "issuer": "Veeva Systems Inc.",
+  "ticker": "VEEV",
+  "status": "COMPLETED",
+  "recommendation": {
+    "value": "Hold",
+    "classification": "Saved Investment Advisor judgment, not a guaranteed investment outcome"
+  },
+  "filing": {
+    "form": "8-K",
+    "accession": "0001393052-26-000046",
+    "accepted_at": "2026-12-03T16:05:19-05:00",
+    "timezone": "America/New_York",
+    "acceptance_source": "https://www.sec.gov/Archives/edgar/data/1393052/000139305226000046/0001393052-26-000046-index.html"
+  },
+  "live_publication_deadline": "2026-12-04T16:05:19-05:00",
+  "package_prepared_at": "2026-12-04T15:35:41.278347-05:00",
+  "publication_status": "PENDING_PUSH_AND_PUBLIC_ACCESS_CHECK",
+  "verification": {
+    "manager_sections_approved": 5,
+    "manager_sections_total": 5,
+    "semantic_decisions_supported": 20,
+    "semantic_decisions_total": 20,
+    "verification_marks_correct": 52,
+    "verification_marks_total": 52,
+    "manifest_hashes_matched": 374,
+    "manifest_hashes_total": 374,
+    "worksheet": "PASSED offline production validation",
+    "numeric_hook": "PASSED offline production validation",
+    "exact_final_assembly": "PASSED",
+    "gui_backend_validation": "PASSED"
+  },
+  "sha256": {
+    "report.md": "e4f0b10e64c721b06496082cab7342f3989a1d7a06fb8362894a75023c38f5bd",
+    "original_desk_manifest.json": "c25d2bc59f7924391e5ba32b388420e9a54eab8f2fc9fdba320fcc98f6fae24b"
+  },
+  "content_integrity": "report.md is an exact byte-for-byte copy of the frozen completed final report.",
+  "limitations": [
+    "Machine verification does not guarantee forecasts or investment performance.",
+    "Unavailable worksheet inputs remain unavailable; the saved worksheet view is not computed and conviction is LOW.",
+    "Full private execution history, provider responses, authorizations, caches and local paths are intentionally excluded.",
+    "This report-only package does not establish that the currently committed repository code reproduces the local working-tree run.",
+    "Preparation time and local commit time are not proof of public publication within the filing window."
+  ]
+}
