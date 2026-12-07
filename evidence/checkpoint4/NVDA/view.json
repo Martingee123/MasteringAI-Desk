@@ -1,0 +1,16 @@
+{
+  "ticker": "NVDA",
+  "filing_accepted_time": "2026-11-17 16:20:51",
+  "filing_accepted_source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/0001045810-26-000088-index.html",
+  "filing_time": "2026-11-17 16:20:51",
+  "filing_timezone": "America/New_York",
+  "time": "2026-12-03T17:42:40.428295+00:00",
+  "original_view": {
+    "recommendation": "Hold",
+    "thesis": "NVIDIA’s unified platform and rapid revenue growth position it for continued expansion, yet a premium valuation and supply‑chain constraints temper optimism.",
+    "reason": "The high price‑to‑earnings multiple (subject.pe) reflects a premium that outweighs the benefits of strong operating margin (subject.operating_margin) and revenue growth, leading to a Hold.",
+    "deciding_evidence_id": "subject.pe"
+  },
+  "direction": "not computed",
+  "reaction": "not available"
+}

@@ -1,0 +1,67 @@
+{
+  "status": "available",
+  "ticker": "NVDA",
+  "price": "155.46",
+  "currency": "USD",
+  "instrument": "NVDA.O",
+  "date": "2026-11-17",
+  "observed_at": "2026-11-17T16:00:00-05:00",
+  "filing_time": "2026-11-17 16:20:51",
+  "accepted_time": "2026-11-17 16:20:51",
+  "source": "LSEG Workspace Historical Pricing",
+  "field": "TR.ClosePrice(Adjusted=0)",
+  "adjustment": "unadjusted",
+  "retrieved_at": "2026-12-03T17:41:11.679024+00:00",
+  "requested_start": "2026-11-03",
+  "requested_end": "2026-11-17",
+  "observations": [
+    {
+      "date": "2026-11-03",
+      "close": "206.69"
+    },
+    {
+      "date": "2026-11-04",
+      "close": "200.13"
+    },
+    {
+      "date": "2026-11-05",
+      "close": "181.6"
+    },
+    {
+      "date": "2026-11-06",
+      "close": "186.64"
+    },
+    {
+      "date": "2026-11-09",
+      "close": "178.67"
+    },
+    {
+      "date": "2026-11-10",
+      "close": "168.89"
+    },
+    {
+      "date": "2026-11-11",
+      "close": "173.73"
+    },
+    {
+      "date": "2026-11-12",
+      "close": "166.19"
+    },
+    {
+      "date": "2026-11-13",
+      "close": "162.85"
+    },
+    {
+      "date": "2026-11-16",
+      "close": "156.14"
+    },
+    {
+      "date": "2026-11-17",
+      "close": "155.46"
+    }
+  ],
+  "fallback_attempts": [],
+  "accession": "0001045810-26-000088",
+  "schema": "team9.market-price.v1",
+  "record_sha256": "21b6444a438189cf66cc1de4db2461262e4554ba93557f2fb54468447a6daa6d"
+}

@@ -1,100 +1,101 @@
-# Team 9 - FIN 67110 Lab 09 / Checkpoint 3
+# Team 9 One Desk — Checkpoint 4 draft
 
-Team 9 members Francesco Boscolo Sale, Martin Gee, and Jose Antonio Jijon serve a long-term equity investor seeking companies below conservative fair value, including overlooked spinoffs. SEC filing evidence supports valuation, risks, and what would change the investment view.
+Francesco Boscolo Sale, Martin Gee and Jose Antonio Jijon serve a long-term equity investor seeking disciplined, filing-supported decisions, including potentially undervalued U.S. companies and spinoffs. The active implementation is `one_desk.py` with a local GUI. This branch is `feature/lseg-closes-reader`; the package remains a **draft requiring human approval**, not a submitted or newly published report.
 
-## What we own
+## Checkpoint 4 package
 
-The team owns the factor check: factors, directions, and weights are fixed in `spinoff_factors.txt` before returns are observed. `factor_check.py` reports the number of valid comparisons actually made; sparse observations do not establish statistical significance.
+| Deliverable | Location / status |
+| --- | --- |
+| Product Manual | [CHECKPOINT-4.md](CHECKPOINT-4.md) |
+| Three-column saved-evidence evaluation | [CHECKPOINT-4-EVALUATION.md](CHECKPOINT-4-EVALUATION.md); latest completed NVDA components versus joined report; historical AMD comparison linked separately |
+| Client Recommendation | [CHECKPOINT-4-CLIENT-RECOMMENDATION.md](CHECKPOINT-4-CLIENT-RECOMMENDATION.md); saved NVDA Hold, historical dates and valuation limitations |
+| Decision Log | [CHECKPOINT-4-DECISION-LOG.md](CHECKPOINT-4-DECISION-LOG.md) |
+| Member contribution drafts | [CHECKPOINT-4-CONTRIBUTIONS.md](CHECKPOINT-4-CONTRIBUTIONS.md); all three require their authors' confirmation |
+| Validation and reproducibility | [CHECKPOINT-4-VALIDATION.md](CHECKPOINT-4-VALIDATION.md) |
+| Safe staging and submission instructions | [CHECKPOINT-4-SUBMISSION.md](CHECKPOINT-4-SUBMISSION.md); nothing staged, committed, pushed or submitted by preparation |
+| Curated review evidence | [evidence/checkpoint4/NVDA](evidence/checkpoint4/NVDA/README.md); byte-identical review subset, **not** a complete replay archive |
 
-## Roles
+The deadline provided by the team is **December 3, 2026, 11:59 PM Eastern**. No official Checkpoint 4 rubric or submission-channel instructions were found locally; a teammate must check them before release. [Checkpoint 3](CHECKPOINT-3.md) and [historical Checkpoint 2](CHECKPOINT-2-HISTORICAL.md) remain historical records, not current launch instructions or current test-count claims.
 
-- **Francesco Boscolo Sale - One Desk & Orchestration Lead:** joined pipeline, agent team, fixed execution order, replay, and final-report integration.
-- **Martin Gee - Evaluation & Proposal Lead:** three-column comparison, desk diagram, Checkpoint 3 documentation, and evaluation of what the join changed.
-- **Jose Antonio Jijon - Skills & Evidence Lead:** seeker, worksheet, numeric guard, and filing/source verification.
+## Install and launch
 
-## Architecture and joins
+From the repository root in PowerShell, using the tested Python 3.13 environment:
 
-`one_desk.py` coordinates the existing Python components and CrewAI Flow in a fixed order:
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -B -u optimized_agent_team_ui.py
+```
+
+If dependencies are already installed in the active environment, the exact launch command is:
+
+```powershell
+python -B -u optimized_agent_team_ui.py
+```
+
+Open the printed loopback address, normally `http://127.0.0.1:8501`. If that port is occupied, use `python -B -u optimized_agent_team_ui.py --port 0`. Stop with Ctrl+C. Installation requires package access unless dependencies/wheels are already available; this preparation made no installation or provider request.
+
+This launcher preserves validated saved-report access and uses `fresh_research_context.py` for fresh Standard analyses, delegating to the existing One Desk workflow with reporting-period context retained. Restart the GUI with this command to activate it. Historical replay and continuation continue to use `one_desk.py` and their frozen contracts.
+
+## Review the completed NVDA run without starting a workflow
+
+On this machine, use **Saved analyses → NVDA_2026-12-03_12-40-51_629123 → Open saved report**. Do **not** press **Run Analysis**. The saved run is `runs/desk/NVDA_2026-12-03_12-40-51_629123` and the presentation edition is `presentations/NVDA_2026-12-03_12-40-51_629123_75cc84be388e`.
+
+The GUI validates saved evidence before exposing the completed dashboard, Executive and Verification reports, structured Technical Appendix/Original Artifacts, raw views and PDF/Markdown/JSON downloads. It displays the saved Hold as Advisor judgment and labels the USD 155.46 LSEG close as historical. Reading valid saved artifacts does not call SEC, LSEG or a model; missing/corrupted evidence fails closed. Presentation export may create separate derivatives when absent.
+
+**Fresh clone:** full runs and presentation exports are intentionally not indiscriminately staged. The included review subset can be read directly in an editor and supports the documentation comparison. It cannot satisfy all GUI/replay prerequisites. For the same interactive demo, obtain an approved private copy of the **complete original run**, preserving paths, names and bytes, and the matching presentation edition, or regenerate the latter from the complete run. Review any full archive for credentials, raw traffic and redistribution restrictions before sharing. Do not rename the subset into `runs/desk/` or edit its original manifest to make validation pass.
+
+With the complete run available, existing saved-file replay is:
+
+```powershell
+python -B -u one_desk.py --replay "runs/desk/NVDA_2026-12-03_12-40-51_629123"
+```
+
+It validates saved evidence and exact report composition without a new ticker analysis. See the [validation record](CHECKPOINT-4-VALIDATION.md) for the checks actually executed during this preparation. Optional source-bound presentation export is:
+
+```powershell
+python -B presentation_reports.py --run "runs/desk/NVDA_2026-12-03_12-40-51_629123"
+```
+
+## Workflow and verification
 
 ```text
-Seeker -> Selection -> Agent team -> Worksheet -> Numeric hook -> Final report
+Seeker (screen only) -> Selection -> Agent team -> Worksheet -> Numeric Hook
+-> Final report assembly and final Numeric Hook acceptance
 ```
 
-No model chooses the execution order. The seeker runs as a pipeline step in screen mode; ticker mode enters at Selection. The agent team performs the seven data steps, Research Analyst, Financial Analyst, Investment Advisor, Strategy Manager, and mandatory Verifier.
+The four primary roles are Research Analyst, Financial Analyst, Investment Advisor and Strategy Manager. Python owns execution order and deterministic calculations. Strategy Manager reviews five sections, cross-role consistency, recommendation coherence and mandatory Insights, with one bounded owner revision and dependent Advisor reconciliation. Independent source/numerical/semantic verification remains mandatory. A model approval cannot override financial or provenance failures.
 
-The worksheet join is **PIPELINE**: the team saves filing evidence in the shared run folder, then the worksheet reads those saved files. Python assembles the verified team report and the worksheet's final View and Conviction section. The numeric hook checks the saved team report, worksheet skill output, and assembled final report before completion. A role may quote a skill output file with attribution but must not recompute its numbers.
+COMPLETED identifies an accepted verified report. REVIEW_REQUIRED provides a separate unapproved diagnostic draft with checked deterministic data; it cannot bypass verified replay, continuation, Worksheet or Numeric Hook approval. FAILED identifies technical/provider/downstream verification failures, with sanitized diagnostics. The [Product Manual](CHECKPOINT-4.md) explains the actual contracts and limitations.
 
-## Financial Health & Distress Monitor
+The existing factor check remains owned by the team: factors, directions and weights are fixed in `spinoff_factors.txt`; sparse saved observations do not establish statistical significance or returns. Financial Health retains its five deterministic definitions, source/period checks and N/A handling. Deterministic PP&E-only FCF remains distinct from worksheet owner cash flow and broader productive-asset spending.
 
-The verified team report includes a deterministic scorecard calculated from saved SEC Company Facts. It reports current ratio (current assets / current liabilities), quick ratio ((cash and cash equivalents + net current receivables) / current liabilities, excluding inventory and investments), operating margin (annual operating income / annual revenue), total debt / equity (current portion plus noncurrent long-term debt / equity, excluding other short-term borrowings and leases), and interest coverage (annual operating income / annual interest expense). Each input retains its XBRL tag, source value, currency/unit, reporting period, filing form, and accession; year-over-year values appear only when periods align. Missing, conflicting, zero-denominator, negative-equity, or incompatible inputs are reported as N/A with a reason. Financial-sector issuers (SEC SIC 6000–6799), and issuers whose SIC cannot be established, receive N/A because generic corporate ratios are not comparable. Interpretations state the supported relationship only; there is no composite score, probability, or investment recommendation.
+## Configuration and live commands — not needed for saved review
 
-See [Checkpoint 3](CHECKPOINT-3.md) for the file-boundary diagram, completed AMD evaluation, partner filing checks, and PANW live record awaiting the final commit.
+Live operation uses a private ignored `.env`: `API_KEY`, `SEC_USER_AGENT`, optional `LSEG_APP_KEY`, and optional `CLOSES_FILE`. Never publish values. Workspace Desktop must be signed in for LSEG access. Exact primary-listing RIC/currency checks, unadjusted closes and strict pre-filing selection apply. Missing reliable data remains unavailable; no hardcoded ticker mapping is substituted.
 
-## Installation and local configuration
+These are reference commands only; do not run them during saved review or without authorization:
 
-Use Python 3.10 through 3.13 and the dependencies in `requirements.txt`, including CrewAI 1.15.34. The current Python 3.13 environment already passed offline validation. For a new environment, install with:
-
-```sh
-python -m pip install -r requirements.txt
-```
-
-Configure a private, ignored local `.env` for real runs using these variable names only:
-
-- `API_KEY` - Purdue model access.
-- `SEC_USER_AGENT` - SEC identification.
-- `CLOSES_FILE` - optional workbook path for price/liquidity evidence.
-
-Never commit credentials. Missing export data leaves affected price, valuation comparisons, and liquidity evidence unavailable or not computed. A usable export needs Instrument, Date, and Price Close columns, plus Volume and Currency for the corresponding evidence.
-
-## Main commands
-
-Run from the repository root. Ticker and screen commands require live SEC/model access; offline tests use fictional inputs and mocks.
-
-```sh
+```powershell
 python -B -u one_desk.py TICKER
+python -B -u one_desk.py TICKER --output-root runs/live
 python -B -u one_desk.py screen
-python -B -u one_desk.py --replay "runs/desk/SAVED_DESK_FOLDER"
 python -B -u one_desk.py --continue "runs/desk/SAVED_PARTIAL_DESK_RUN"
 python -B -u one_desk.py --finalize "runs/live/SAVED_PARTIAL_DESK_RUN"
 ```
 
-### Local graphical interface
+Continuation can make the existing worksheet model call; it is not an offline replay. Finalization requires an already provenance-valid team report and worksheet and does not repeat models. Neither accepts an unapproved diagnostic draft as verified evidence.
 
-Start the browser interface from the repository root:
+## Live-window disclosure
 
-```sh
-python -B -u agent_team_ui.py
-```
+The immediately preceding pre-run audit verified CRM accession 0001108524-26-000258 at **2026-12-02 16:06:37 EST** in EDGAR submissions metadata. The team's stated 24-hour deadline was **2026-12-03 16:06:37 EST**, now expired. **CRM was not launched and no timely Salesforce publication is claimed.** This offline preparation does not re-fetch metadata. The 11:59 PM checkpoint submission deadline is separate. Obtain an instructor decision/exception or another eligible filing under the actual rules; do not backdate publication.
 
-The local server binds only to `127.0.0.1` and opens the printed address in your browser. Enter a ticker, then choose Standard analysis (`runs/desk`) or Live earnings (`runs/live`). Both modes launch the complete `one_desk.py` workflow and use the same local configuration and evidence checks as the CLI.
+Earlier PANW and AMD/NVDA historical review records remain in [Checkpoint 3](CHECKPOINT-3.md). They do not establish this checkpoint's live-window compliance. Original NVDA completion, source provenance and investment conclusions are not changed by documentation or presentation work.
 
-Screen defaults to a 90-calendar-day distribution cutoff. Each execution uses one shared folder, by default under `runs/desk/<TICKER>_<timestamp>/`; `--output-root "runs/live"` selects the live-run root. The completed final report is `desk_report.md`, alongside `verified_report.md`, the timestamped worksheet Markdown/evidence JSON, `view.json`, and `desk_manifest.json`. Full generated runs remain local; minimum Lab 09 review evidence is preserved under `evidence/lab09/`.
+## Tests, staging and review
 
-Replay uses only the completed run's saved evidence and must not fetch missing evidence. It validates hashes, reruns saved-evidence checks, and requires byte-identical final-report composition. Missing or changed evidence fails; replay makes no SEC/model calls and does not read the live workbook.
+Use the external-network-blocked Python command and four JavaScript commands in [CHECKPOINT-4-VALIDATION.md](CHECKPOINT-4-VALIDATION.md). Node is needed for GUI tests, not for the Python GUI server. Current validation counts and the complete-run/review-subset boundary are recorded there.
 
-Continuation is only for a partially completed original desk run with successfully completed team verification and validated saved verification provenance. It validates prerequisites, then runs Worksheet -> Numeric hook -> Final report, without repeating data collection, analysts, Manager, or semantic verification. Missing or mismatched prerequisites stop continuation before the worksheet model call. Continuation can make the worksheet's judgment model call; the minimum review subset is not a replay or continuation bundle.
+Follow [CHECKPOINT-4-SUBMISSION.md](CHECKPOINT-4-SUBMISSION.md) and its explicit path allowlist. Do not use blanket staging, force-add ignored runs, or include `.env`, caches, raw traffic, temporary screenshots or bulk presentations. No commit, push or course submission is authorized by this draft. Three member confirmations, human financial/document review, rubric review and an honest live-window eligibility decision remain required.
 
-Finalization is for an original run whose verified team report and existing worksheet both have valid saved provenance. Its fixed order is Validate saved team/verification evidence -> Validate existing worksheet provenance -> Numeric hook -> Final report. It reuses the exact saved worksheet without network/model calls or regeneration. Missing or changed provenance fails closed. The review subset is not sufficient to execute this mode.
-
-## Partner review evidence and selected live release
-
-Another team assigned NVIDIA (NVDA) and Advanced Micro Devices (AMD). Both One Desk runs are complete:
-
-- NVIDIA: [final report](evidence/lab09/NVDA/desk_report.md), [manifest](evidence/lab09/NVDA/desk_manifest.json), and [saved 10-K](evidence/lab09/NVDA/10-K.txt). The FY2026 revenue filing check passed: $215.938 billion, `10-K.txt`, lines 915–920.
-- AMD: [final report](evidence/lab09/AMD/desk_report.md), [manifest](evidence/lab09/AMD/desk_manifest.json), and the component/filing evidence linked in [Checkpoint 3](CHECKPOINT-3.md). The Q3 2026 revenue filing check passed: $13.377 billion, `earnings_release.txt`, lines 19–22 and 138–142. The 13-row AMD three-column evaluation is complete, including two EPS coverage omissions already present before final assembly.
-
-The review subset preserves copied file bytes and filing line numbering. It excludes model requests/responses, download caches, and full run folders. It is for inspection; full saved runs are required for replay or continuation.
-
-**Team 9 live company: Palo Alto Networks (PANW). Responsible member: Francesco Boscolo Sale.** This is separate from the two partner-assigned evaluation companies. PANW's saved One Desk run is complete: [final report](evidence/lab09/PANW/desk_report.md), [completed manifest](evidence/lab09/PANW/desk_manifest.json), [verified team report](evidence/lab09/PANW/verified_report.md), and [final worksheet](evidence/lab09/PANW/spinoff_worksheet_20261122_164308_061762_2a308f0d.md).
-
-The [saved earnings release](evidence/lab09/PANW/earnings_release.txt), line 7, records November 18, 2026 and fiscal Q1 2027 ended October 31, 2026. The [saved 8-K](evidence/lab09/PANW/8-K.txt), lines 37–39, links that release to Item 2.02 / Exhibit 99.1. Accession **0001327567-26-000030** was accepted **2026-11-18 16:37:04 Eastern**, per [filing_time.json](evidence/lab09/PANW/filing_time.json). The [frozen view](evidence/lab09/PANW/view.json) was recorded **2026-11-22T21:42:46.511055+00:00**, or **16:42:46.511055 Eastern**. This view was recorded after the release; no pre-release or inside-window claim is made.
-
-The original final report is `runs/live/PANW_2026-11-22_16-40-43_157876/desk_report.md`. The saved manifest establishes successful numeric checking and finalization, but records no final completion timestamp; its command-start time is not a completion time. Commit time and permalink are **PENDING FINAL COMMIT**. Inside-window status is **NOT ESTABLISHED** because no explicit applicable Lab 09 commit window is established by the locally available rules.
-
-## Validation and pending work
-
-**Final offline validation: 580 complete tests passed.** External network access was blocked. NVDA/AMD runs and filing checks, the AMD comparison, and PANW's live run are complete. PANW's live record awaits only the final commit time and permalink; window eligibility remains NOT ESTABLISHED.
-
-Martin Gee's earlier individual documentation is preserved in [Checkpoint 2 historical README](CHECKPOINT-2-HISTORICAL.md). Its commands and status belong to that historical implementation. The active team entry point is `one_desk.py`.
-
-This is a learning exercise, not financial advice. AI assistance: OpenAI Codex. The saved-evidence checks and AMD evaluation above are documented; no human sign-off is asserted.
+AI assistance: OpenAI Codex. No fabricated member contribution, human sign-off, evaluation outcome, trading return or passing verification is asserted. This is an educational research tool, not personalized financial advice.

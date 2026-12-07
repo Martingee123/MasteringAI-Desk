@@ -20,9 +20,30 @@ from pypdf import PdfReader
 ROOT = Path(__file__).resolve().parent
 WORKSHEET_TAGS = {
     'after_tax_earnings': {'us-gaap:NetIncomeLoss', 'ifrs-full:ProfitLoss'},
-    'depreciation': {'us-gaap:Depreciation', 'us-gaap:DepreciationAmortizationAndAccretionNet', 'ifrs-full:DepreciationExpense'},
+    # Keep this concept depreciation-only. D&A and accretion-inclusive
+    # concepts are exposed separately below and are never substituted here.
+    'depreciation': {'us-gaap:Depreciation', 'ifrs-full:DepreciationExpense'},
     'capital_spending': {'us-gaap:PaymentsToAcquirePropertyPlantAndEquipment', 'ifrs-full:PurchaseOfPropertyPlantAndEquipment'},
-    'shares_outstanding': {'dei:EntityCommonStockSharesOutstanding', 'us-gaap:CommonStockSharesOutstanding'},
+    'shares_outstanding': {'dei:EntityCommonStockSharesOutstanding', 'us-gaap:CommonStockSharesOutstanding',
+                          'ifrs-full:NumberOfSharesOutstanding'},
+}
+WORKSHEET_INPUT_TAGS = {
+    **WORKSHEET_TAGS,
+    'depreciation_and_amortization': {
+        'us-gaap:DepreciationDepletionAndAmortization',
+        'us-gaap:OtherDepreciationAndAmortization',
+        'ifrs-full:DepreciationDepletionAndAmortisation',
+    },
+    'productive_asset_spending': {'us-gaap:PaymentsToAcquireProductiveAssets'},
+    'diluted_eps': {'us-gaap:EarningsPerShareDiluted', 'ifrs-full:ProfitLossPerShareDiluted'},
+    'diluted_weighted_average_shares': {'us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding',
+                                        'ifrs-full:WeightedAverageNumberOfOrdinarySharesOutstandingDiluted'},
+    'cash_from_operations': {'us-gaap:NetCashProvidedByUsedInOperatingActivities',
+                             'ifrs-full:CashFlowsFromUsedInOperatingActivities'},
+    'cash_from_continuing_operations': {
+        'us-gaap:NetCashProvidedByUsedInOperatingActivitiesContinuingOperations',
+        'ifrs-full:CashFlowsFromUsedInOperatingActivitiesContinuingOperations',
+    },
 }
 ANNUAL_FORMS = {"10-K", "10-K/A"}
 # These debt concepts exclude the current portion; it is added separately.
@@ -429,45 +450,52 @@ def show_facts(facts):
 
 
 def worksheet_input_records(raw, company):
-    """Additional saved SEC facts, not new estimates or changes to mapped metrics.
+    """Return eligible annual/instant facts without collapsing provenance.
 
-    SEC companyfacts values are normalized base units (scale zero). Preserve
-    tag/period/unit/accession; conflicting latest records remain unavailable.
+    Company Facts values are normalized base units (scale zero). Keep every
+    accession, amendment, form, filing date, period and unit so consumers can
+    bind a value to the exact saved filing and reject conflicts themselves.
+    Dimensional and consolidated-context validation is performed against that
+    filing's saved inline XBRL by the worksheet and its independent verifier.
     """
-    grouped = {}
+    result = []
     for namespace, concepts in raw.get('facts', {}).items():
         for name, concept in concepts.items():
             tag = namespace+':'+name
-            key = next((key for key, tags in WORKSHEET_TAGS.items() if tag in tags), None)
+            key = next((key for key, tags in WORKSHEET_INPUT_TAGS.items() if tag in tags), None)
             if key is None:
                 continue
             for unit, rows in concept.get('units', {}).items():
-                if (unit != 'shares' if key == 'shares_outstanding' else not re.fullmatch(r'[A-Z]{3}', unit)):
+                if key in {'shares_outstanding', 'diluted_weighted_average_shares'}:
+                    unit_ok = unit == 'shares'
+                elif key == 'diluted_eps':
+                    unit_ok = bool(re.fullmatch(r'[A-Z]{3}/shares', unit))
+                else:
+                    unit_ok = bool(re.fullmatch(r'[A-Z]{3}', unit))
+                if not unit_ok:
                     continue
                 for row in rows:
                     try:
                         if isinstance(row.get('val'), bool) or not math.isfinite(float(row['val'])):
                             continue
                         end = date.fromisoformat(row['end'])
+                        form = row.get('form', '')
+                        if form not in {'10-K', '10-K/A', '10-Q', '10-Q/A'}:
+                            continue
                         if key == 'shares_outstanding':
                             if row.get('start'):
                                 continue
-                        elif not 330 <= (end-date.fromisoformat(row['start'])).days <= 380:
+                        elif not row.get('start') or not 330 <= (end-date.fromisoformat(row['start'])).days <= 380:
                             continue
-                        if not row.get('accn') or not row.get('filed'):
+                        if not row.get('accn') or not row.get('filed') or not row.get('form'):
                             continue
                     except (ValueError, KeyError, TypeError, OverflowError):
                         continue
-                    identity = tag, row.get('start'), row['end'], unit
-                    grouped.setdefault(identity, []).append({**row, 'tag': tag, 'unit': unit, 'scale': 0,
+                    result.append({**row, 'tag': tag, 'unit': unit, 'scale': 0,
+                        'issuer_cik': str(company['cik']).zfill(10),
                         'filing_url': f'https://www.sec.gov/Archives/edgar/data/{int(company["cik"])}/{row["accn"].replace("-", "")}/{row["accn"]}-index.html'})
-    result = []
-    for rows in grouped.values():
-        latest = max(row['filed'] for row in rows)
-        selected = [row for row in rows if row['filed'] == latest]
-        if len({row['val'] for row in selected}) == 1:
-            result.append(selected[0])
-    return result
+    return sorted(result, key=lambda row: (row['tag'], row.get('start') or '', row['end'],
+                                            row.get('filed', ''), row.get('accn', ''), row['unit']))
 
 
 def collect_facts(client, company, output, prefix=""):
@@ -503,10 +531,29 @@ def calculate(facts, price=None, margin_only=False):
         row = concepts[key][period]
         return float(row["val"]) if row else None
 
-    def arithmetic(label, values, formula, compute, percent=False, positive_denominator=None):
+    def unavailable_input(key, period='current'):
+        concept = concepts[key]
+        row = concept.get(period)
+        if row:
+            return None
+        target = facts.get('current_period' if period == 'current' else 'prior_period')
+        label = concept.get('label', key.replace('_', ' '))
+        if not target:
+            return f'{label}: no aligned {period} annual period was established in Step 4'
+        detail = (f'{label}: no exact-period fact for {target.get("start")} through '
+                  f'{target.get("end")}')
+        if concept.get('selected_tag'):
+            detail += f' (preferred tag {concept["selected_tag"]})'
+        if concept.get('latest_available_end'):
+            detail += f'; latest extracted end {concept["latest_available_end"]}'
+        return detail
+
+    def arithmetic(label, values, formula, compute, percent=False, positive_denominator=None,
+                   missing_details=None):
         reason = None
         if any(number is None for number in values):
-            reason = "missing aligned inputs"
+            details = [item for item in (missing_details or []) if item]
+            reason = 'missing aligned inputs' + (': ' + '; '.join(details) if details else '')
         elif positive_denominator is not None and positive_denominator <= 0:
             reason = "denominator must be positive"
         try:
@@ -534,8 +581,12 @@ def calculate(facts, price=None, margin_only=False):
     metrics["debt_to_equity"] = arithmetic("Debt to equity (long-term debt including current portion)",
         [value("long_term_debt"), value("current_debt"), equity], "({} + {}) / {}",
         lambda a, b, c: (a + b) / c, positive_denominator=equity)
-    metrics["free_cash_flow"] = arithmetic(f"Free cash flow ({currency})", [value("cash_from_operations"), value("capex")],
-                                            "{} - {}", lambda a, b: a - b)
+    metrics["free_cash_flow"] = arithmetic(
+        f"Free cash flow ({currency})", [value("cash_from_operations"), value("capex")],
+        "{} - {}", lambda a, b: a - b,
+        missing_details=[unavailable_input('cash_from_operations'), unavailable_input('capex')])
+    if metrics['free_cash_flow']['value'] is None and value('capex') is None:
+        metrics['free_cash_flow']['reason'] += '; PP&E-only capex definition retained; broader productive-asset spending was not substituted'
     metrics["free_cash_flow"]["unit"] = currency
     eps = value("diluted_eps")
     metrics["pe"] = arithmetic(f"P/E (price in {currency}; latest annual diluted EPS)", [price, eps], "{} / {}",

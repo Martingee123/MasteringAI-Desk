@@ -1,0 +1,116 @@
+{
+  "checks": {
+    "number_38": {
+      "supported": true,
+      "reason": "The quoted line L780 states $6.1 billion capital expenditures for fiscal 2026, matching the insight claim.",
+      "correction": {
+        "file": "10-K.txt",
+        "line": "L780",
+        "value": "$6.1 billion",
+        "period": "fiscal 2026",
+        "definition": "capital expenditures"
+      },
+      "target": "number_38:financial_number:41:44:6.1"
+    },
+    "number_39": {
+      "supported": true,
+      "reason": "The quoted line L780 states $3.4 billion capital expenditures for fiscal 2025, matching the insight claim.",
+      "correction": {
+        "file": "10-K.txt",
+        "line": "L780",
+        "value": "$3.4 billion",
+        "period": "fiscal 2025",
+        "definition": "capital expenditures"
+      },
+      "target": "number_39:financial_number:73:76:3.4"
+    },
+    "number_40": {
+      "reason": "The quoted line L780 explicitly says NVIDIA expects to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026.",
+      "correction": {
+        "file": "10-K.txt",
+        "line": "L780",
+        "value": "increase capital expenditures in fiscal year 2027 relative to fiscal year 2026",
+        "period": "fiscal year 2027 vs fiscal year 2026",
+        "definition": "plan to increase capital expenditures"
+      },
+      "target": "number_40:context_claim:0:139:Source-bound claim context",
+      "supported": true
+    },
+    "number_1": {
+      "target": "number_1:context_claim:0:218:Source-bound claim context",
+      "supported": true,
+      "reason": "The line L578 explicitly describes revenue growth in fiscal year 2026 driven by data center compute, networking platforms, and Blackwell architectures.",
+      "correction": {
+        "file": "10-K.txt",
+        "line": "L578",
+        "value": "Revenue growth in fiscal year 2026 was driven by data center compute and networking platforms for accelerated computing and AI solutions. Our Blackwell architectures represented the majority of our Data Center revenue.",
+        "period": "fiscal year 2026",
+        "definition": "Revenue growth drivers"
+      }
+    },
+    "number_2": {
+      "supported": true,
+      "reason": "The line L580 details product introductions, shipping of Blackwell Ultra platforms including GB300 in Q2 FY2026, and associated supply‑chain risks, matching the claim.",
+      "correction": {
+        "file": "10-K.txt",
+        "line": "L580",
+        "value": "We continue to execute Data Center compute product introductions, bringing new advanced architectures on a one-year product cadence, including our Rubin platform. We began shipping production units of our new Blackwell Ultra platforms including GB300 in the second quarter of fiscal year 2026. ...",
+        "period": "second quarter of fiscal year 2026",
+        "definition": "Product introductions and potential supply‑chain impacts"
+      },
+      "target": "number_2:context_claim:0:837:Source-bound claim context"
+    },
+    "number_19": {
+      "supported": true,
+      "reason": "Line L780 shows $6.1 billion spent on capital expenditures in fiscal year 2026, directly matching the financial number claim.",
+      "correction": {
+        "file": "10-K.txt",
+        "line": "L780",
+        "value": "$6.1 billion",
+        "period": "fiscal year 2026",
+        "definition": "capital expenditures"
+      },
+      "target": "number_19:financial_number:56:59:6.1"
+    },
+    "number_20": {
+      "target": "number_20:financial_number:73:76:3.4",
+      "supported": true,
+      "reason": "Line L780 shows $3.4 billion spent on capital expenditures in fiscal year 2025, satisfying the claim.",
+      "correction": {
+        "file": "10-K.txt",
+        "line": "L780",
+        "value": "$3.4 billion",
+        "period": "fiscal year 2025",
+        "definition": "capital expenditures"
+      }
+    },
+    "number_37": {
+      "supported": true,
+      "reason": "Line L107 describes NVIDIA’s platform strategy unifying hardware, software, and services to create unique value for target markets.",
+      "correction": {
+        "file": "10-K.txt",
+        "line": "L107",
+        "value": "NVIDIA has a platform strategy, bringing together hardware, systems, software, algorithms, libraries, AI models and training data sets, and services to create unique value for the markets we serve. ...",
+        "period": "not applicable (context claim)",
+        "definition": "Platform strategy unifies hardware, software, and services"
+      },
+      "target": "number_37:context_claim:0:115:Source-bound claim context"
+    }
+  },
+  "aliases": {
+    "number_1": "number_1",
+    "number_2": "number_2",
+    "number_19": "number_19",
+    "number_20": "number_20",
+    "number_21": "number_2",
+    "number_22": "number_19",
+    "number_23": "number_20",
+    "number_30": "number_19",
+    "number_31": "number_20",
+    "number_37": "number_37",
+    "number_38": "number_38",
+    "number_39": "number_39",
+    "number_40": "number_40"
+  },
+  "complete": true
+}

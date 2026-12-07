@@ -1,63 +1,103 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Team 9 One Desk</title>
-  <link rel="stylesheet" href="/style.css">
-  <script src="/app.js" defer></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Team 9 | One Desk Research</title>
+  <link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script>
 </head>
 <body>
-  <header>
-    <p class="eyebrow">TEAM 9 · FIN 67110</p>
-    <h1>One Desk</h1>
-    <p>Run the complete fixed-order research workflow and review its verified output.</p>
+  <header class="app-header">
+    <div><p class="eyebrow">TEAM 9 · MASTERING AI FOR FINANCE</p><h1>One Desk<span>Research workspace</span></h1></div>
+    <p class="local-badge">Local evidence · Traceable decisions</p>
   </header>
-  <main>
-    <section class="card" aria-labelledby="run-heading">
-      <h2 id="run-heading">Start a run</h2>
-      <form id="run-form">
-        <label for="ticker">Ticker</label>
-        <input id="ticker" name="ticker" required maxlength="20" pattern="[A-Za-z][A-Za-z0-9.-]{0,19}"
-               placeholder="e.g. MRVL" autocomplete="off" spellcheck="false">
-        <label for="mode">Run mode</label>
-        <select id="mode" name="mode">
-          <option value="analysis">Standard analysis · runs/desk</option>
-          <option value="live">Live earnings · runs/live</option>
-        </select>
-        <button id="run-button" type="submit" disabled>Run Analysis</button>
-      </form>
-      <p class="note">This starts the full One Desk CLI pipeline. Live runs use SEC and model access configured locally.</p>
-    </section>
-
-    <div id="error" class="error" role="alert" hidden></div>
-
-    <section class="card" aria-labelledby="progress-heading">
-      <div class="progress-head">
-        <h2 id="progress-heading">Workflow progress</h2>
-        <span id="status" class="status">Ready</span>
-      </div>
-      <p id="current-stage" role="status">Enter a ticker to begin.</p>
-      <p class="elapsed">Elapsed: <span id="elapsed">0.0</span>s <span id="stage-elapsed"></span></p>
-      <ol id="stages" aria-label="One Desk stages" aria-live="polite"></ol>
-    </section>
-
-    <section id="reports" class="card" aria-labelledby="reports-heading" hidden>
-      <div class="progress-head">
-        <h2 id="reports-heading">Verified reports</h2>
-        <button id="download-verified" class="secondary" type="button">Download verified report</button>
-      </div>
-      <details open>
-        <summary>Verified team report</summary>
-        <pre id="verified-report"></pre>
+  <main class="workspace">
+    <aside class="workspace-controls" aria-label="Research controls">
+      <section class="card saved-card" aria-labelledby="saved-heading">
+        <p class="eyebrow">RESEARCH LIBRARY</p><h2 id="saved-heading">Saved analyses</h2>
+        <label for="saved-report">Choose a saved run</label>
+        <select id="saved-report"><option value="">Select a saved report</option></select>
+        <label class="archive-toggle"><input id="show-archived-runs" type="checkbox"> Show archived runs</label>
+        <button id="open-saved" type="button">Open saved report</button>
+        <p class="note">Read saved evidence without starting an analysis or contacting a provider.</p>
+      </section>
+      <details class="card workflow-tools">
+        <summary>Run a new analysis</summary>
+        <section aria-labelledby="run-heading">
+          <h2 id="run-heading">Workflow controls</h2>
+          <form id="run-form">
+            <label for="ticker">Ticker</label>
+            <input id="ticker" name="ticker" required maxlength="20" pattern="[A-Za-z][A-Za-z0-9.-]{0,19}" placeholder="e.g. MRVL" autocomplete="off" spellcheck="false">
+            <label for="mode">Run mode</label>
+            <select id="mode" name="mode"><option value="analysis">Standard analysis · runs/desk</option><option value="live">Live earnings · runs/live</option></select>
+            <button id="run-button" type="submit" disabled>Run Analysis</button>
+          </form>
+          <p class="note">Starts the full One Desk workflow using locally configured provider access.</p>
+        </section>
       </details>
-      <details>
-        <summary>Final One Desk report</summary>
-        <pre id="desk-report"></pre>
-      </details>
-    </section>
-
-    <footer>Local interface · the browser connects only to 127.0.0.1.</footer>
+      <section class="card progress-card" aria-labelledby="progress-heading">
+        <div class="progress-head"><h2 id="progress-heading">Workflow</h2><span id="status" class="status">Ready</span></div>
+        <p id="current-stage" role="status">Choose saved research or start an analysis.</p>
+        <p class="elapsed">Elapsed: <span id="elapsed">0.0</span><span id="elapsed-unit">s</span> <span id="stage-elapsed"></span></p>
+        <ol id="stages" aria-label="One Desk stages" aria-live="polite"></ol>
+      </section>
+    </aside>
+    <div class="research-column">
+      <div id="error" class="error" role="alert" hidden></div>
+      <section id="overview-empty" class="card welcome">
+        <p class="eyebrow">EVIDENCE FIRST</p><h2>Financial research, with the audit trail in view.</h2>
+        <p>Open a saved analysis to explore financial performance, source-bound verification and research reports.</p>
+        <p class="note">Verified completed reports and unapproved diagnostic drafts remain separate. Exact statuses and findings remain in audit details. Historical prices are never live quotes.</p>
+      </section>
+      <section id="dashboard" class="card dashboard" aria-label="Financial dashboard" hidden></section>
+      <div id="execution-audit" aria-live="polite"></div>
+      <section id="diagnostic-reports" class="card" aria-labelledby="diagnostic-heading" hidden>
+        <div class="progress-head"><h2 id="diagnostic-heading">Analysis completed — Review required</h2><button id="download-diagnostic" class="secondary" type="button">Download diagnostic Markdown</button></div>
+        <p class="review-notice">UNAPPROVED agent text below is available for correction. It is not a verified investment recommendation.</p>
+        <div id="diagnostic-report" class="diagnostic-document"></div>
+        <details id="human-correction-panel" class="human-correction-panel" hidden>
+          <summary>Prepare a human-reviewed correction candidate</summary>
+          <p class="note">Edits are saved in a new folder with the original run archived unchanged. Text and evidence IDs are one correction unit. Saving a candidate does not approve it; fresh qualitative and independent verification, Worksheet, Numeric Hook and final assembly remain required.</p>
+          <label for="correction-reviewer">Human reviewer</label><input id="correction-reviewer" maxlength="160" autocomplete="name">
+          <label for="correction-reason">Reason for correction</label><textarea id="correction-reason" rows="2" maxlength="1000"></textarea>
+          <div id="correction-fields"></div>
+          <label class="correction-authorization"><input id="correction-authorization" type="checkbox"> I reviewed and authorize only the selected field edits and evidence IDs above.</label>
+          <button id="prepare-correction" type="button" disabled>Save separate unapproved candidate</button>
+          <p id="correction-result" class="note" role="status"></p>
+        </details>
+      </section>
+      <section id="reports" class="card report-workspace" aria-labelledby="reports-heading" hidden>
+        <div class="progress-head"><div><p class="eyebrow">RESEARCH &amp; AUDIT</p><h2 id="reports-heading">Report library</h2></div><span id="library-status" class="status"></span></div>
+        <p id="presentation-error" class="note" role="status" hidden></p>
+        <nav id="report-downloads" class="downloads" aria-label="Report downloads"></nav>
+        <nav class="report-tabs" role="tablist" aria-label="Report viewer">
+          <button id="tab-executive" type="button" role="tab" aria-controls="panel-executive" aria-selected="true">Executive Report</button>
+          <button id="tab-verification" type="button" role="tab" aria-controls="panel-verification" aria-selected="false" tabindex="-1">Verification</button>
+          <button id="tab-appendix" type="button" role="tab" aria-controls="panel-appendix" aria-selected="false" tabindex="-1">Technical Appendix</button>
+          <button id="tab-original" type="button" role="tab" aria-controls="panel-original" aria-selected="false" tabindex="-1">Original artifacts</button>
+        </nav>
+        <section id="panel-executive" role="tabpanel" aria-labelledby="tab-executive"><article id="executive-document" class="diagnostic-document research-document"></article></section>
+        <section id="panel-verification" role="tabpanel" aria-labelledby="tab-verification" hidden><article id="verification-document" class="diagnostic-document research-document"></article></section>
+        <section id="panel-appendix" role="tabpanel" aria-labelledby="tab-appendix" hidden>
+          <p id="appendix-status" class="note" role="status"></p>
+          <article id="appendix-document" class="audit-document"></article>
+          <details class="audit-raw"><summary>View original raw text — exact appendix Markdown</summary><pre id="appendix-raw"></pre></details>
+        </section>
+        <section id="panel-original" role="tabpanel" aria-labelledby="tab-original" hidden>
+          <p class="note">Unchanged source artifacts. Detailed checks and full precision remain available for audit.</p>
+          <p id="original-audit-status" class="note" role="status"></p>
+          <button id="download-verified" class="secondary" type="button">Download original verified Markdown</button>
+          <details open><summary>Saved analyst report and independent verification</summary>
+            <article id="verified-document" class="audit-document"></article>
+            <details class="audit-raw"><summary>View original raw text — exact verified Markdown</summary><pre id="verified-report"></pre></details>
+          </details>
+          <details><summary>Saved worksheet and final-report calculations</summary>
+            <article id="desk-document" class="audit-document"></article>
+            <details class="audit-raw"><summary>View original raw text — exact final report Markdown</summary><pre id="desk-report"></pre></details>
+          </details>
+        </section>
+      </section>
+    </div>
   </main>
+  <footer>Team 9 One Desk · Local research interface · Saved evidence, historical observations and explicit review outcomes.</footer>
 </body>
 </html>

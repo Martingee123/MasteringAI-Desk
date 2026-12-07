@@ -8,6 +8,13 @@ import unittest
 
 from desk_continuation import validate_semantic_context, validate_verification
 from desk_verifier import semantic_request_report
+from research_roles import PARTS
+
+
+def write_passing_review(folder):
+    (folder / 'review_final.json').write_text(json.dumps({
+        'checks': {part: {'passed': True, 'issues': []} for part in PARTS}
+    }), encoding='utf-8')
 
 
 class SemanticRequestProvenanceTests(unittest.TestCase):
@@ -58,6 +65,7 @@ class SemanticRequestProvenanceTests(unittest.TestCase):
     def test_missing_verified_report_provenance_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
+            write_passing_review(folder)
             (folder / 'verified_report.md').write_text('Fictional report\n', encoding='utf-8')
             (folder / 'view.json').write_text('{}\n', encoding='utf-8')
             (folder / 'live_references').mkdir()
@@ -67,6 +75,7 @@ class SemanticRequestProvenanceTests(unittest.TestCase):
     def test_altered_verified_report_or_view_provenance_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
+            write_passing_review(folder)
             report = folder / 'verified_report.md'
             view = folder / 'view.json'
             report.write_text('Fictional report\n', encoding='utf-8')

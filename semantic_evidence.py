@@ -425,8 +425,17 @@ class EvidenceSelector:
         filename=check.get('file')
         if filename in self.filings:
             anchors=references.setdefault(filename,set())
-            for quote in (check.get('quote'),check.get('candidate_quote')):
-                anchors.update(self.matches(self.filings[filename],quote))
+            insight_binding=((check.get('source_binding') or {}).get('insight')
+                             or (check.get('source_binding') or {}).get('quotation'))
+            if insight_binding:
+                # Duplicate rows elsewhere must not supply a different period
+                # or currency context to a paraphrased Insight's exact citation.
+                anchors.clear()
+                if insight_binding.get('file') == filename:
+                    anchors.add(insight_binding['line']-1)
+            else:
+                for quote in (check.get('quote'),check.get('candidate_quote')):
+                    anchors.update(self.matches(self.filings[filename],quote))
             if not any(0<=i<len(self.filings[filename]) for i in anchors):
                 self.fail(check,'has no resolvable saved filing line in '+filename)
         for filename,anchors in references.items():

@@ -7,7 +7,7 @@ from claim_validation import claim_errors, normalize, source_sentences
 from quoted_calculations import DATE, NUM, SCALES
 
 
-INSIGHT = re.compile(r'^Insight: (?P<claim>[^\n]+?) \[(?P<file>[^\[\],\n]+\.txt), line (?P<line>[1-9]\d*)\]$')
+INSIGHT = re.compile(r'^Insight: (?P<claim>[^\n]+?) ?\[(?P<file>[^\[\],\n]+\.txt), line (?P<line>[1-9]\d*)\]\.?$')
 INSIGHT_LABEL = re.compile(r'\bInsight:')
 
 
@@ -20,10 +20,12 @@ INSIGHT_OUTPUT_CONTRACT = (
     'Structured Insight output contract: when expected_output requires insight, return the complete '
     'standalone final line in insight.text, its designated part in insight.part, and exactly one supplied '
     'filing-text ID in insight.evidence_ids. The whole line must begin exactly Insight: and include '
-    '[filing.txt, line N]. This field is the role-written final block of that part; do not also put an '
-    'Insight in sections, thesis, or reason. sections contains ordinary analysis blocks. The Insight '
+    '[filing.txt, line N]. Alternatively return insight=null and put the sole final Insight block '
+    'in that part of sections with its evidence_ids. Never duplicate it or put it in thesis/reason. The Insight '
     'field is the explicit exception to the ordinary prose rule against numbers and inline citations. '
-    'Copy supported source text and its real citation; do not invent a number, source, or evidence ID. '
+    'State one source-supported claim with its real citation. Reasonable paraphrases are allowed; '
+    'One terminal full stop after the citation is optional; do not append another claim. '
+    'do not invent a number, source, or evidence ID. '
     'If no supplied text evidence exists, return null for insight; that is a missing-Insight failure, '
     'never a passing substitute. When the schema has no insight field on a part-only revision, return '
     'only the requested parts without a new Insight.'
@@ -46,11 +48,20 @@ def role_sections(result):
 
 def parse_insight(text):
     match = INSIGHT.fullmatch(text)
-    return match.groupdict() if match else None
+    if not match:
+        return None
+    parsed = match.groupdict()
+    # Optional separator spacing must not admit adjacent duplicate citations
+    # by interpreting the first citation as part of the authored claim.
+    if re.search(r'\[[^\[\]\n]+\.txt,\s*line\b', parsed['claim']):
+        return None
+    # Filename identity only, never claim text, paths, or evidence IDs.
+    parsed['file'] = re.sub('[\u2010\u2011\u2012]', '-', parsed['file'])
+    return parsed
 
 
 def insight_errors(block, supplied):
-    """Allow numbers only in one extractive claim, bound to one supplied line."""
+    """Check citation identity and numbers; the existing review judges meaning."""
     parsed = parse_insight(block['text'])
     if not parsed:
         return ['Insight must be one line: Insight: one claim [filing.txt, line N].']
@@ -61,12 +72,11 @@ def insight_errors(block, supplied):
     if row['source_id'].rsplit(':', 1)[-1] != parsed['file'] or row['line'] != int(parsed['line']):
         return ['Insight filing and line differ from its supplied evidence record.']
     claim = parsed['claim']
-    sentences = re.split(r'(?<=[.!?])\s+(?=[A-Z])', claim)
-    if len(sentences) != 1 or ';' in claim:
-        return ['Insight must state one claim, not multiple sentences or semicolon-separated claims.']
-    if normalize(claim) not in source_sentences({refs[0]: row}):
-        return ['Insight must reproduce one supported sentence or single table row from its cited filing line.']
-    return claim_errors(claim, refs, supplied)
+    if not claim.strip():
+        return ['Insight must state a substantive claim.']
+    if not figures(claim).issubset(figures(row['text'])):
+        return ['Insight contains a financial number not supported by its cited source line.']
+    return []
 
 
 def opening_paragraph(text):

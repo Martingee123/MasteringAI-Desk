@@ -1,0 +1,38 @@
+{
+  "operating_margin": {
+    "value": 0.6038168363141272,
+    "arithmetic": "130,387,000,000.0000 / 215,938,000,000.0000",
+    "reason": null,
+    "unit": "fraction"
+  },
+  "revenue_growth": {
+    "value": 0.6547353579009478,
+    "arithmetic": "(215,938,000,000.0000 / 130,497,000,000.0000) - 1",
+    "reason": null,
+    "unit": "fraction"
+  },
+  "return_on_average_equity": {
+    "value": 1.014850815653791,
+    "arithmetic": "120,067,000,000.0000 / ((157,293,000,000.0000 + 79,327,000,000.0000) / 2)",
+    "reason": null,
+    "unit": "fraction"
+  },
+  "debt_to_equity": {
+    "value": 0.05383583503398117,
+    "arithmetic": "(7,469,000,000.0000 + 999,000,000.0000) / 157,293,000,000.0000",
+    "reason": null,
+    "unit": "multiple"
+  },
+  "free_cash_flow": {
+    "value": null,
+    "arithmetic": "102,718,000,000.0000 - N/A",
+    "reason": "missing aligned inputs: Additions to property and equipment: no exact-period fact for 2025-01-27 through 2026-01-25 (preferred tag us-gaap:PaymentsToAcquirePropertyPlantAndEquipment); latest extracted end 2012-01-29; PP&E-only capex definition retained; broader productive-asset spending was not substituted",
+    "unit": "USD"
+  },
+  "pe": {
+    "value": 31.726530612244897,
+    "arithmetic": "155.4600 / 4.9000",
+    "reason": null,
+    "unit": "multiple"
+  }
+}

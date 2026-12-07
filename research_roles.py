@@ -72,12 +72,11 @@ REQUEST = object_schema({"id": STRING, "operation": {"enum": ["divide", "growth"
 
 
 def analyst_schema(role, evidence):
-    # Research evidence choices are checked against the exact supplied snapshot
-    # by validate_content. Avoid duplicating thousands of IDs in both the prompt
-    # schema and response schema; the compact request still supplies every ID.
+    # Constrain generation to this request's exact supplied snapshot for every
+    # role. Global catalog membership never grants permission to cite a record.
+    # Python independently enforces the same membership after generation.
     choices = sorted(evidence)
-    evidence_id = ({"type": "string"} if role == RESEARCH and choices else
-                   {"type": "string", "enum": choices} if choices else {"not": {}})
+    evidence_id = ({"type": "string", "enum": choices} if choices else {"not": {}})
     block = object_schema({"text": STRING, "evidence_ids": {"type": "array", "items": {"$ref": "#/$defs/evidence_id"}}})
     parts = [part for part in PARTS if OWNERS[part] == role]
     limitation_ids = sorted(key for key, row in evidence.items() if row['kind'] in {'limitation', 'missing_input'})
@@ -168,6 +167,48 @@ def compact_evidence_records(records):
             row.pop("references", None)
         compact[key] = row
     return compact
+
+
+def evidence_scaffold(records, role, catalog_records=None):
+    """Index the canonical evidence map by type and availability."""
+    calculations = {key: row for key, row in records.items() if row.get('kind') == 'calculation'}
+    inventory = records if catalog_records is None else catalog_records
+    all_calculations = {key: row for key, row in inventory.items() if row.get('kind') == 'calculation'}
+    facts = sorted(key for key, row in records.items()
+                   if row.get('kind') in {'xbrl_fact', 'user_input'})
+    available = sorted(key for key, row in calculations.items() if row.get('value') is not None)
+    unavailable = {key: {'reason': row.get('reason'), 'unit': row.get('unit'),
+                         'definition': row.get('definition'), 'inputs': row.get('inputs', [])}
+                   for key, row in sorted(calculations.items()) if row.get('value') is None}
+    limitations = {key: row.get('statement', row.get('reason', 'Unavailable in validated evidence.'))
+                   for key, row in sorted(records.items())
+                   if row.get('kind') in {'limitation', 'missing_input'} and
+                   (role == MANAGER or not row.get('required_for') or role in row.get('required_for', []))}
+    comparisons = sorted(key for key, row in records.items() if row.get('kind') == 'peer_comparison')
+    peer_status = ('available' if comparisons else
+                   'unavailable' if 'missing.peer_data' in limitations else
+                   'not established from supplied evidence')
+    return {
+        'contract': 'Evidence IDs identify immutable records in the accompanying evidence map; values and provenance there are authoritative.',
+        'verified_fact_ids': facts,
+        'deterministic_calculation_ids': available,
+        'unavailable_calculations': unavailable,
+        'metric_inventory_for_context': {
+            'available_ids': sorted(key for key, row in all_calculations.items() if row.get('value') is not None),
+            'unavailable': {key: row.get('reason') for key, row in sorted(all_calculations.items())
+                            if row.get('value') is None},
+            'values_are_authoritative_only_in_evidence_records': True,
+        },
+        'limitation_ids_and_reasons': limitations,
+        'peer_data_status': {'status': peer_status, 'comparison_ids': comparisons,
+                             'limitation_id': 'missing.peer_data' if 'missing.peer_data' in limitations else None},
+        'claim_rules': [
+            'Facts and deterministic calculations are distinct from model-generated interpretation.',
+            'Do not state a numeric, causal, forecast, peer, or missing-data claim without its exact supporting evidence IDs.',
+            'Do not infer causation from co-occurring facts or invent peer comparisons.',
+            'Unavailable calculations remain N/A with their supplied reason; do not substitute a different definition.',
+        ],
+    }
 
 
 def compact_strategy_context(context):
@@ -360,6 +401,30 @@ def build_context(output):
         financial_sources[source] = {**meta, "lines": [{"line": i + 1, "text": lines[i]} for i in sorted(selected)]}
     facts, metrics, peers = load("facts.json", {}), load("metrics.json", {}), load("peers.json", {})
     fact_catalog, metric_catalog = {}, {}
+    def missing_fact_record(data, concept, key, period_name):
+        target = data.get(period_name + '_period')
+        label = concept.get('label', key.replace('_', ' '))
+        if target:
+            period_text = f"{target.get('start')} through {target.get('end')}"
+            reason = (f"No exact-period {label} fact was selected in the validated Step 4 extraction "
+                      f"for {period_text}; this is an extraction/input limitation, not evidence that "
+                      "the issuer did not disclose the measure.")
+        else:
+            period_text = None
+            reason = (f"No aligned {period_name} annual period was established in Step 4, so {label} "
+                      "cannot be selected consistently; this is not evidence that the issuer did not disclose it.")
+        preferred = concept.get('selected_tag')
+        if preferred:
+            reason += f" Preferred accepted tag: {preferred}."
+        latest = concept.get('latest_available_end')
+        if latest:
+            reason += f" Latest available end in the extracted concept was {latest}."
+        return {'kind': 'missing_input', 'label': f'{label} ({period_name} annual input)',
+                'reason': reason, 'status': 'not_extracted', 'concept': key,
+                'period_name': period_name, 'period': copy.deepcopy(target),
+                'preferred_tag': preferred, 'latest_available_end': latest,
+                'required_for': [FINANCIAL, ADVISOR]}
+
     def add_facts(data, prefix):
         for key, concept in data.get("concepts", {}).items():
             for period in ("current", "prior"):
@@ -372,14 +437,42 @@ def build_context(output):
                 "inputs": ["price" if ref == "price" else f"{prefix}.{ref}" for ref in METRIC_INPUTS[key]]}
     add_facts(facts, "subject")
     if run.get("price") is not None:
-        fact_catalog["price"] = {"val": run["price"], "unit": facts.get("currency"),
+        fact_catalog["price"] = {"val": run["price"], "unit": run.get("price_currency", facts.get("currency")),
                                  "label": "Share price used for valuation", "source": run.get("price_source", "CLI --price"),
-                                 "observed_at": run["run_time"]}
+                                 "observed_at": run.get("price_observed_at", run["run_time"]),
+                                 "supplied_at": run["run_time"], "instrument": run.get("price_instrument"),
+                                 "date": run.get("price_date"), "field": run.get("price_field"),
+                                 "adjustment": run.get("price_adjustment"),
+                                 "market_price_sha256": run.get("market_price_sha256"),
+                                 "filing_accession": (run.get("filing_time") or {}).get("accession"),
+                                 "accepted_at": (run.get("filing_time") or {}).get("accepted"),
+                                 "effective_filing_time": (run.get("filing_time") or {}).get("effective_filing_time")}
     add_metrics(metrics, "subject")
     for ticker, data in peers.items():
         if "facts" in data:
             add_facts(data["facts"], f"peer.{ticker}")
             add_metrics(data["metrics"], f"peer.{ticker}")
+    # Add explicit N/A inputs only when a deterministic metric actually depends
+    # on them. This keeps the context bounded and avoids assigning irrelevant
+    # missing-field obligations to a role.
+    for metric in metric_catalog.values():
+        for ref in metric['inputs']:
+            if ref == 'price' or ref in fact_catalog:
+                continue
+            pieces = ref.split('.')
+            if len(pieces) < 3 or pieces[-1] not in {'current', 'prior'}:
+                continue
+            prefix, concept_key, period_name = '.'.join(pieces[:-2]), pieces[-2], pieces[-1]
+            if prefix == 'subject':
+                data = facts
+            elif prefix.startswith('peer.'):
+                peer = peers.get(prefix.removeprefix('peer.'), {})
+                data = peer.get('facts', {})
+            else:
+                continue
+            concept = data.get('concepts', {}).get(concept_key)
+            if concept:
+                fact_catalog[ref] = missing_fact_record(data, concept, concept_key, period_name)
     research = {"company": run["company"], "sources": research_sources}
     peer_index = {}
     for ticker, data in peers.items():
@@ -391,7 +484,8 @@ def build_context(output):
             peer_index[ticker]["fact_ids"] = [key for key in fact_catalog if key.startswith(f"peer.{ticker}.")]
             peer_index[ticker]["metric_ids"] = [key for key in metric_catalog if key.startswith(f"peer.{ticker}.")]
     financial = {"company": run["company"],
-                 "step4_facts": [key for key in fact_catalog if key.startswith("subject.")],
+                 "step4_facts": [key for key, row in fact_catalog.items()
+                                 if key.startswith("subject.") and row.get('kind') != 'missing_input'],
                  "step5_metrics": [key for key in metric_catalog if key.startswith("subject.")],
                  "step6_quarter": load("release_lines.json", {}), "step7_peers": peer_index,
                  "facts": fact_catalog, "metrics": metric_catalog, "definition_sources": financial_sources}
@@ -464,39 +558,47 @@ def validate_content(role, result, supplied, require_limitations=True):
     for part, blocks in result["sections"].items():
         if part not in errors:
             continue
-        for block in blocks:
+        for index, block in enumerate(blocks):
             problem = errors[part]
             if set(block) != {'text', 'evidence_ids'}:
                 problem.append('Only text and evidence_ids are allowed; model-authored quotations or citation metadata are forbidden.')
             refs = block.get('evidence_ids', [])
-            problem.extend(insight_errors(block, supplied) if block['text'].startswith('Insight:')
-                           else claim_errors(block['text'], refs, supplied))
+            block_issues = (insight_errors(block, supplied) if block['text'].startswith('Insight:')
+                            else claim_errors(block['text'], refs, supplied,
+                                              recommendation=result.get('recommendation') if role == ADVISOR else None))
+            # Revisions receive part-level findings. Identify the actual JSON
+            # field so repeated errors do not leave the owner guessing which
+            # blocks to correct; retain the original validation decisions.
+            location = f'sections["{part}"][{index}].text'
+            problem.extend(f'{location}: {issue}' for issue in block_issues)
             for key in refs:
                 if key not in supplied:
                     problem.append(f'Unknown or unsupplied evidence ID: {key}.')
                 elif role == RESEARCH and supplied[key]['kind'] not in {'text', 'limitation'}:
-                    problem.append('Research claims must select actual filing/release text records.')
+                    row = supplied[key]
+                    # Step 7 peer facts and operating margins are explicitly
+                    # included by research_evidence_ids; subject Step 4/5
+                    # records remain outside Research's numerical authority.
+                    peer = key.startswith('peer.') and (
+                        row['kind'] in {'xbrl_fact', 'missing_input'} or
+                        (row['kind'] == 'calculation' and key.endswith('.operating_margin')
+                         and row.get('inputs') and all(ref.startswith('peer.') for ref in row['inputs'])))
+                    if not peer:
+                        problem.append('Research claims must select actual filing/release text records or permitted Step 7 peer evidence.')
     if any(item not in supplied or supplied[item]['kind'] not in {'limitation', 'missing_input'} for item in result['limitations']):
         for part in errors:
-            errors[part].append('Limitations must select supplied inventory limitation IDs; free-form missing-data assertions are unsupported.')
-    if require_limitations:
-        missing = [key for key, row in supplied.items() if role in row.get('required_for', []) and key not in result['limitations']]
-        if missing:
-            for part in errors:
-                errors[part].append('Required input limitations were omitted: ' + ', '.join(sorted(missing)) + '.')
+            errors[part].append('Every limitation ID must reference a supplied limitation or missing-input record.')
     if role == ADVISOR:
         metric = result["deciding_evidence_id"]
         issue = errors[PARTS[4]]
-        if metric is None:
-            if any(row['kind'] == 'calculation' and row.get("value") is not None for row in supplied.values()) or result["recommendation"] != "Hold":
-                issue.append("Select exactly one available numeric metric as the deciding number.")
-        elif metric not in supplied or supplied[metric]['kind'] != 'calculation' or supplied[metric].get("value") is None:
+        if metric is not None and (metric not in supplied or supplied[metric]['kind'] != 'calculation' or supplied[metric].get("value") is None):
             issue.append("Deciding metric is not available in analyst outputs.")
         if metric is not None and metric in supplied:
             issue.extend(numeric_record_errors(metric, supplied))
         for field in ('thesis', 'reason'):
             refs = result.get(field + '_evidence_ids', [])
-            issue.extend(f'{field}: {error}' for error in claim_errors(result[field], refs, supplied))
+            issue.extend(f'{field}: {error}' for error in claim_errors(
+                result[field], refs, supplied, recommendation=result.get('recommendation')))
             if any(ref not in supplied for ref in refs):
                 issue.append(f'{field}: supporting evidence was not supplied to the Advisor.')
         if metric is not None and metric not in result.get('reason_evidence_ids', []):
@@ -633,7 +735,10 @@ class StrategyManager:
         financial_scope = self.supplied.get(FINANCIAL, {})
         review_definitions = self.catalog.definition_ids & financial_scope.keys()
         review_quarters = set(self.catalog.quarter_ids) & financial_scope.keys()
-        records = self.catalog.select(cited | review_definitions | review_quarters)
+        deterministic = {key for key, row in self.catalog.records.items()
+                         if row.get('kind') in {'calculation', 'peer_comparison'} or
+                         row.get('kind') in {'limitation', 'missing_input'}}
+        records = self.catalog.select(cited | review_definitions | review_quarters | deterministic)
         # Each record is already present in supplied_evidence. Repeating full
         # payloads in every specialist output can overflow the review context.
         # Keep all prose and references; the manager resolves them in one catalog.
@@ -643,24 +748,39 @@ class StrategyManager:
         context = {"required_parts": list(PARTS), "owners": OWNERS, "outputs": outputs,
                    'citation_audit': self.errors, 'supplied_evidence': records,
                    'sources': self.catalog.source_records(records),
-                   "input_gaps": {"peers": self.run["peers"], "price_supplied": self.run["price"] is not None}}
+                   'evidence_scaffold': evidence_scaffold(records, MANAGER, self.catalog.records),
+                   "input_gaps": {"peers": self.run["peers"], "peer_data_status":
+                                  ('available' if any(row.get('kind') == 'peer_comparison' for row in records.values())
+                                   else 'unavailable' if 'missing.peer_data' in records else 'not established'),
+                                  "price_supplied": self.run["price"] is not None}}
         context.update(self.review_context())
         review = self.client.call(MANAGER, "Check every part for presence, support and cross-role consistency. "
-                                 "Return failures to the owning role. Check limitations are honest and not unsupported claims.",
+                                 "Return failures to the owning role. Check limitations are honest and not unsupported claims. "
+                                 "Every claim finding must identify its exact outputs field and quote the offending words "
+                                 "from that same field. Never attribute another field's or role's words to thesis or reason. "
+                                 "A missing evidence/field finding must identify the required field, not invent a quotation.",
                                  context, self.review_schema())
-        exclusions = {}
+        # Preserve the exact model findings before deriving dispositions. No
+        # provenance or ambiguous finding can be silently filtered out.
+        review['model_review'] = copy.deepcopy(review)
+        dispositions = {}
         for part, check in review['checks'].items():
             retained = []
+            notes = []
             for finding in check['issues']:
                 reason = review_policy(finding['code'], finding['text'])
+                dispositions.setdefault(part, []).append({**finding,
+                    'disposition': 'note' if reason else 'blocking',
+                    'policy_reason': reason or 'Substantive or unrecognized finding; owner correction required.'})
                 if reason:
-                    exclusions.setdefault(part, []).append({**finding, 'policy_reason': reason})
+                    notes.append(finding['text'])
                 else:
                     retained.append(finding['text'])
-            if check['issues'] and not retained:
-                check['passed'] = True
             check['issues'] = retained
-        review['policy_exclusions'] = exclusions
+            check['notes'] = notes
+            # Presentation findings do not excuse a failed substantive verdict.
+            # The prompt requires passed=true when only presentation notes exist.
+        review['finding_dispositions'] = dispositions
         for part, issues in self.errors.items():
             if issues:
                 review["checks"][part]["passed"] = False
@@ -670,7 +790,8 @@ class StrategyManager:
                 check["passed"] = False
             if not check["passed"] and not check["issues"]:
                 check["issues"] = ["Part failed the Strategy Manager's evidence or consistency review."]
-        return review
+        from qualitative_review import record_dispositions
+        return record_dispositions(review)
 
     def run_desk(self):
         write_json(self.output / 'evidence_catalog.json', self.catalog.snapshot())

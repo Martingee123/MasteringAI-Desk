@@ -242,6 +242,14 @@ def compose(folder, manifest):
 
 def verify_team(folder, saved_verification=None):
     """Re-execute existing code checks with saved semantic answers, no API."""
+    from qualitative_review import require_saved_review
+    require_saved_review(folder)
+    from desk_verifier import require_verified_completion
+    require_verified_completion(folder)
+    if (folder/'verification_integration.json').exists():
+        from desk_continuation import validate_verification
+        validate_verification(folder, saved_verification)
+        return  # Exact immutable isolated pass; never regenerate semantic decisions.
     manifest = folder/'desk_manifest.json'
     if saved_verification is not None:
         from desk_continuation import validate_verification
@@ -306,8 +314,14 @@ class Pipeline:
 
     def worksheet(self, folder, client, now):
         import spinoff_worksheet as worksheet
+        from market_price_provenance import validate_record
+        # Older partial runs predate the frozen market-price record. Continue
+        # those through the legacy saved CLOSES_FILE path without a new LSEG
+        # request; all newly created runs always carry a sealed record.
+        selected_price = validate_record(folder, required=False)
         return worksheet.run_worksheet(folder, read_json(folder/'registry.json'), folder/'spinoff_worksheet.txt',
-                    folder/'investment_advisor.txt', worksheet.JudgmentClient(self.settings['API_KEY']), client, now=now)
+                    folder/'investment_advisor.txt', worksheet.JudgmentClient(self.settings['API_KEY']), client,
+                    now=now, selected_price=selected_price)
 
     def hook(self, path, folder):
         import verify_spinoff_worksheet as numeric
@@ -358,7 +372,14 @@ def run(selection, *, root=ROOT/'runs/desk', start=None, settings=None, pipeline
                 client.relocate(folder)
             print('[desk] Selected ticker: '+ticker, flush=True)
         with part('Agent team'):
-            report = pipeline.team(ticker, folder, client)
+            from qualitative_review import ReviewRequired
+            try:
+                report = pipeline.team(ticker, folder, client)
+            except ReviewRequired:
+                from review_required_report import publish_diagnostic
+                diagnostic = publish_diagnostic(folder, ticker)
+                print('Review required report: '+str(diagnostic), flush=True)
+                return diagnostic
             if report.resolve() != (folder/'verified_report.md').resolve() or not report.is_file():
                 raise ValueError('Team did not return this desk folder\'s verified report.')
         with part('Worksheet'):
@@ -387,6 +408,13 @@ def continuation_prerequisites(folder):
     """Read-only preflight; safe to inspect without making a worksheet call."""
     from desk_continuation import validate_verification, validate_worksheet_inputs
     folder = Path(folder).resolve()
+    if (folder/'human_candidate_manifest.json').is_file():
+        # A prepared human candidate cannot enter Worksheet/final assembly until
+        # its exact authorized edits and fresh Manager binding validate again.
+        from human_correction_v3 import validate_candidate_v3
+        from human_correction import validate_fresh_review
+        validate_candidate_v3(folder)
+        validate_fresh_review(folder)
     for name in ('desk_report.md', 'desk_manifest.json', 'desk_continuation_started.json'):
         if (folder/name).exists():
             raise ValueError('Continuation cannot overwrite an existing desk/attempt: '+name)
@@ -428,6 +456,9 @@ def continue_run(folder, *, settings=None, pipeline=None, now=None):
                 raise ValueError('Continuation changed an existing saved desk input/output.')
         with part('Numeric hook'):
             validate_verification(folder, proof)
+            if ((folder/'human_correction_manifest.json').exists()
+                    or (folder/'verification_integration.json').exists()):
+                pipeline.team_hook(folder)
             pipeline.hook(worksheet, folder)
         with part('Final report'):
             manifest = {'ticker': ticker, 'command_start': read_json(folder/'run.json')['run_time'],
@@ -500,6 +531,8 @@ def replay(folder):
     folder = Path(folder).resolve()
     print('Fixed execution order (saved-file replay): validate evidence -> numeric hook -> reproduce final report', flush=True)
     with part('Replay'):
+        from qualitative_review import require_saved_review
+        require_saved_review(folder)
         if read_json(folder/'desk_manifest.json').get('status') != 'completed':
             raise ValueError('Cannot replay an incomplete desk run.')
         import verify_spinoff_worksheet as numeric
@@ -520,6 +553,8 @@ def saved_input_screen(report, folder):
     exists. Completed desk evidence is validated by the existing numeric hook.
     """
     report, folder = Path(report).resolve(), Path(folder).resolve()
+    from qualitative_review import require_saved_review
+    require_saved_review(folder)
     print('Fixed execution order: '+' -> '.join(ORDER)+' (Seeker runs only for screen)', flush=True)
     print('Saved-input screen execution: local saved evidence; not a fresh live screen.', flush=True)
     with part('Seeker'):

@@ -1,0 +1,839 @@
+[
+  {
+    "id": "number_1",
+    "original": "Source-bound claim context",
+    "mark": "correct",
+    "reason": "Source binding checked; independent semantic support pending.",
+    "correction": "",
+    "source": "10-K.txt: Revenue growth in fiscal year 2026 was driven by data center compute and networking platforms for accelerated computing and AI solutions. Our Blackwell architectures represented the majority of our Data Center revenue.",
+    "file": "10-K.txt",
+    "quote": "Revenue growth in fiscal year 2026 was driven by data center compute and networking platforms for accelerated computing and AI solutions. Our Blackwell architectures represented the majority of our Data Center revenue.",
+    "period": "Period and definition asserted in this source-bound statement",
+    "definition": "Verify the specified target in its complete statement and cited source context.",
+    "source_binding": {
+      "target": {
+        "key": "number_1:context_claim:0:218:Source-bound claim context",
+        "kind": "context_claim",
+        "text": "Revenue growth in fiscal year 2026 was driven by data center compute and networking platforms for accelerated computing and AI solutions. Our Blackwell architectures represented the majority of our Data Center revenue.",
+        "start": 0,
+        "end": 218,
+        "offset_basis": "quote",
+        "context": [
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2026",
+            "start": 18,
+            "end": 34,
+            "supported": true
+          }
+        ]
+      }
+    },
+    "semantic": true,
+    "semantic_reason": "The line L578 explicitly describes revenue growth in fiscal year 2026 driven by data center compute, networking platforms, and Blackwell architectures."
+  },
+  {
+    "id": "number_2",
+    "original": "Source-bound claim context",
+    "mark": "correct",
+    "reason": "Source binding checked; independent semantic support pending.",
+    "correction": "",
+    "source": "10-K.txt: We continue to execute Data Center compute product introductions, bringing new advanced architectures on a one-year product cadence, including our Rubin platform. We began shipping production units of our new Blackwell Ultra platforms including GB300 in the second quarter of fiscal year 2026. The complexity of our product transitions and sophisticated system configurations has and may in the future cause delays in production and create challenges in managing supply and demand. This could further result in revenue volatility, quality issues, increased inventory provisions, decreases in product yields and higher material costs, and/or increased warranty costs. Customers may postpone purchasing new architectures or may adopt new technologies more gradually than anticipated, affecting our revenue timing and supply chain expenses.",
+    "file": "10-K.txt",
+    "quote": "We continue to execute Data Center compute product introductions, bringing new advanced architectures on a one-year product cadence, including our Rubin platform. We began shipping production units of our new Blackwell Ultra platforms including GB300 in the second quarter of fiscal year 2026. The complexity of our product transitions and sophisticated system configurations has and may in the future cause delays in production and create challenges in managing supply and demand. This could further result in revenue volatility, quality issues, increased inventory provisions, decreases in product yields and higher material costs, and/or increased warranty costs. Customers may postpone purchasing new architectures or may adopt new technologies more gradually than anticipated, affecting our revenue timing and supply chain expenses.",
+    "period": "Period and definition asserted in this source-bound statement",
+    "definition": "Verify the specified target in its complete statement and cited source context.",
+    "source_binding": {
+      "target": {
+        "key": "number_2:context_claim:0:837:Source-bound claim context",
+        "kind": "context_claim",
+        "text": "We continue to execute Data Center compute product introductions, bringing new advanced architectures on a one-year product cadence, including our Rubin platform. We began shipping production units of our new Blackwell Ultra platforms including GB300 in the second quarter of fiscal year 2026. The complexity of our product transitions and sophisticated system configurations has and may in the future cause delays in production and create challenges in managing supply and demand. This could further result in revenue volatility, quality issues, increased inventory provisions, decreases in product yields and higher material costs, and/or increased warranty costs. Customers may postpone purchasing new architectures or may adopt new technologies more gradually than anticipated, affecting our revenue timing and supply chain expenses.",
+        "start": 0,
+        "end": 837,
+        "offset_basis": "quote",
+        "context": [
+          {
+            "kind": "reporting_period",
+            "text": "second quarter of fiscal year 2026",
+            "start": 258,
+            "end": 292,
+            "supported": true
+          },
+          {
+            "kind": "identifier",
+            "text": "GB300",
+            "start": 245,
+            "end": 250,
+            "supported": true
+          }
+        ]
+      }
+    },
+    "semantic": true,
+    "semantic_reason": "The line L580 details product introductions, shipping of Blackwell Ultra platforms including GB300 in Q2 FY2026, and associated supply‑chain risks, matching the claim."
+  },
+  {
+    "id": "number_3",
+    "original": "0.6038168363141272",
+    "mark": "correct",
+    "reason": "Recomputed ratio from quoted inputs; definition: Operating income / selected total revenue; annual fraction.",
+    "correction": "0.6038168363141272031786901796",
+    "source": "NVDA us-gaap:OperatingIncomeLoss; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html; NVDA us-gaap:Revenues; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html; arithmetic: 130,387,000,000.0000 / 215,938,000,000.0000 = 0.6038168363141272031786901796; quoted inputs: subject.operating_income.current=130387000000, subject.revenue.current=215938000000; arithmetic: 130387000000 / 215938000000; definition: Operating income / selected total revenue; annual fraction."
+  },
+  {
+    "id": "number_4",
+    "original": "130387000000",
+    "mark": "correct",
+    "reason": "Exact XBRL fact comparison.",
+    "correction": "130387000000",
+    "source": "NVDA us-gaap:OperatingIncomeLoss; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html"
+  },
+  {
+    "id": "number_5",
+    "original": "215938000000",
+    "mark": "correct",
+    "reason": "Exact XBRL fact comparison.",
+    "correction": "215938000000",
+    "source": "NVDA us-gaap:Revenues; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html"
+  },
+  {
+    "id": "number_6",
+    "original": "0.6547353579009478",
+    "mark": "correct",
+    "reason": "Recomputed ratio from quoted inputs; definition: Selected annual total revenue / prior annual total revenue - 1; fraction.",
+    "correction": "0.654735357900947914511444708",
+    "source": "NVDA us-gaap:Revenues; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html; NVDA us-gaap:Revenues; 2024-01-29 to 2025-01-26; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html; arithmetic: (215,938,000,000.0000 / 130,497,000,000.0000) - 1 = 0.654735357900947914511444708; quoted inputs: subject.revenue.current=215938000000, subject.revenue.prior=130497000000; arithmetic: 215938000000 / 130497000000 - 1; definition: Selected annual total revenue / prior annual total revenue - 1; fraction."
+  },
+  {
+    "id": "number_7",
+    "original": "130497000000",
+    "mark": "correct",
+    "reason": "Exact XBRL fact comparison.",
+    "correction": "130497000000",
+    "source": "NVDA us-gaap:Revenues; 2024-01-29 to 2025-01-26; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html"
+  },
+  {
+    "id": "number_8",
+    "original": "1.014850815653791",
+    "mark": "correct",
+    "reason": "Recomputed ratio from quoted inputs; definition: Annual net income / average beginning and ending stockholders' equity; fraction.",
+    "correction": "1.014850815653790888344180543",
+    "source": "NVDA us-gaap:NetIncomeLoss; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html; NVDA us-gaap:StockholdersEquity; instant to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html; NVDA us-gaap:StockholdersEquity; instant to 2025-01-26; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html; arithmetic: 120,067,000,000.0000 / ((157,293,000,000.0000 + 79,327,000,000.0000) / 2) = 1.014850815653790888344180543; quoted inputs: subject.net_income.current=120067000000, subject.equity.current=157293000000, subject.equity.prior=79327000000; arithmetic: 120067000000 / ((157293000000 + 79327000000) / 2); definition: Annual net income / average beginning and ending stockholders' equity; fraction."
+  },
+  {
+    "id": "number_9",
+    "original": "120067000000",
+    "mark": "correct",
+    "reason": "Exact XBRL fact comparison.",
+    "correction": "120067000000",
+    "source": "NVDA us-gaap:NetIncomeLoss; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html"
+  },
+  {
+    "id": "number_10",
+    "original": "157293000000",
+    "mark": "correct",
+    "reason": "Exact XBRL fact comparison.",
+    "correction": "157293000000",
+    "source": "NVDA us-gaap:StockholdersEquity; instant to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html"
+  },
+  {
+    "id": "number_11",
+    "original": "79327000000",
+    "mark": "correct",
+    "reason": "Exact XBRL fact comparison.",
+    "correction": "79327000000",
+    "source": "NVDA us-gaap:StockholdersEquity; instant to 2025-01-26; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html"
+  },
+  {
+    "id": "number_12",
+    "original": "0.05383583503398117",
+    "mark": "correct",
+    "reason": "Recomputed ratio from quoted inputs; definition: Noncurrent long-term debt plus current portion / ending stockholders' equity; excludes other short-term borrowings and leases.",
+    "correction": "0.05383583503398116890134971041",
+    "source": "NVDA us-gaap:LongTermDebtNoncurrent; instant to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html; NVDA us-gaap:LongTermDebtCurrent; instant to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html; NVDA us-gaap:StockholdersEquity; instant to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html; arithmetic: (7,469,000,000.0000 + 999,000,000.0000) / 157,293,000,000.0000 = 0.05383583503398116890134971041; quoted inputs: subject.long_term_debt.current=7469000000, subject.current_debt.current=999000000, subject.equity.current=157293000000; arithmetic: (7469000000 + 999000000) / 157293000000; definition: Noncurrent long-term debt plus current portion / ending stockholders' equity; excludes other short-term borrowings and leases."
+  },
+  {
+    "id": "number_13",
+    "original": "7469000000",
+    "mark": "correct",
+    "reason": "Exact XBRL fact comparison.",
+    "correction": "7469000000",
+    "source": "NVDA us-gaap:LongTermDebtNoncurrent; instant to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html"
+  },
+  {
+    "id": "number_14",
+    "original": "999000000",
+    "mark": "correct",
+    "reason": "Exact XBRL fact comparison.",
+    "correction": "999000000",
+    "source": "NVDA us-gaap:LongTermDebtCurrent; instant to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html"
+  },
+  {
+    "id": "number_15",
+    "original": "31.726530612244897",
+    "mark": "correct",
+    "reason": "Recomputed ratio from quoted inputs; definition: Supplied market price / latest annual diluted EPS; annual, not forward or trailing-quarter EPS.",
+    "correction": "31.72653061224489795918367347",
+    "source": "LSEG Workspace Historical Pricing; NVDA us-gaap:EarningsPerShareDiluted; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html; arithmetic: 155.4600 / 4.9000 = 31.72653061224489795918367347; quoted inputs: price=155.46, subject.diluted_eps.current=4.9; arithmetic: 155.46 / 4.9; definition: Supplied market price / latest annual diluted EPS; annual, not forward or trailing-quarter EPS."
+  },
+  {
+    "id": "number_16",
+    "original": "155.46",
+    "mark": "correct",
+    "reason": "Market price and saved source/timing provenance compared with the frozen valuation input.",
+    "correction": "155.46",
+    "source": "input_facts.json: LSEG Workspace Historical Pricing"
+  },
+  {
+    "id": "number_17",
+    "original": "4.9",
+    "mark": "correct",
+    "reason": "Exact XBRL fact comparison.",
+    "correction": "4.9",
+    "source": "NVDA us-gaap:EarningsPerShareDiluted; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html"
+  },
+  {
+    "id": "number_18",
+    "original": "102718000000",
+    "mark": "correct",
+    "reason": "Exact XBRL fact comparison.",
+    "correction": "102718000000",
+    "source": "NVDA us-gaap:NetCashProvidedByUsedInOperatingActivities; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html"
+  },
+  {
+    "id": "number_19",
+    "original": "6.1",
+    "mark": "correct",
+    "reason": "Source binding checked; independent semantic support pending.",
+    "correction": "",
+    "source": "10-K.txt: During fiscal year 2026 and fiscal year 2025, we spent $6.1 billion and $3.4 billion on capital expenditures, respectively. We expect to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of our business.",
+    "file": "10-K.txt",
+    "quote": "During fiscal year 2026 and fiscal year 2025, we spent $6.1 billion and $3.4 billion on capital expenditures, respectively. We expect to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of our business.",
+    "period": "Period and definition asserted in this source-bound statement",
+    "definition": "Verify the specified target in its complete statement and cited source context.",
+    "source_binding": {
+      "target": {
+        "key": "number_19:financial_number:56:59:6.1",
+        "kind": "financial_number",
+        "text": "6.1",
+        "start": 56,
+        "end": 59,
+        "offset_basis": "quote",
+        "context": [
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2026",
+            "start": 7,
+            "end": 23,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2025",
+            "start": 28,
+            "end": 44,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2027",
+            "start": 170,
+            "end": 186,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2026",
+            "start": 199,
+            "end": 215,
+            "supported": true
+          }
+        ]
+      }
+    },
+    "semantic": true,
+    "semantic_reason": "Line L780 shows $6.1 billion spent on capital expenditures in fiscal year 2026, directly matching the financial number claim."
+  },
+  {
+    "id": "number_20",
+    "original": "3.4",
+    "mark": "correct",
+    "reason": "Source binding checked; independent semantic support pending.",
+    "correction": "",
+    "source": "10-K.txt: During fiscal year 2026 and fiscal year 2025, we spent $6.1 billion and $3.4 billion on capital expenditures, respectively. We expect to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of our business.",
+    "file": "10-K.txt",
+    "quote": "During fiscal year 2026 and fiscal year 2025, we spent $6.1 billion and $3.4 billion on capital expenditures, respectively. We expect to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of our business.",
+    "period": "Period and definition asserted in this source-bound statement",
+    "definition": "Verify the specified target in its complete statement and cited source context.",
+    "source_binding": {
+      "target": {
+        "key": "number_20:financial_number:73:76:3.4",
+        "kind": "financial_number",
+        "text": "3.4",
+        "start": 73,
+        "end": 76,
+        "offset_basis": "quote",
+        "context": [
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2026",
+            "start": 7,
+            "end": 23,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2025",
+            "start": 28,
+            "end": 44,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2027",
+            "start": 170,
+            "end": 186,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2026",
+            "start": 199,
+            "end": 215,
+            "supported": true
+          }
+        ]
+      }
+    },
+    "semantic": true,
+    "semantic_reason": "Line L780 shows $3.4 billion spent on capital expenditures in fiscal year 2025, satisfying the claim."
+  },
+  {
+    "id": "number_21",
+    "original": "Source-bound claim context",
+    "mark": "correct",
+    "reason": "Source binding checked; independent semantic support pending.",
+    "correction": "",
+    "source": "10-K.txt: We continue to execute Data Center compute product introductions, bringing new advanced architectures on a one-year product cadence, including our Rubin platform. We began shipping production units of our new Blackwell Ultra platforms including GB300 in the second quarter of fiscal year 2026. The complexity of our product transitions and sophisticated system configurations has and may in the future cause delays in production and create challenges in managing supply and demand. This could further result in revenue volatility, quality issues, increased inventory provisions, decreases in product yields and higher material costs, and/or increased warranty costs. Customers may postpone purchasing new architectures or may adopt new technologies more gradually than anticipated, affecting our revenue timing and supply chain expenses.",
+    "file": "10-K.txt",
+    "quote": "We continue to execute Data Center compute product introductions, bringing new advanced architectures on a one-year product cadence, including our Rubin platform. We began shipping production units of our new Blackwell Ultra platforms including GB300 in the second quarter of fiscal year 2026. The complexity of our product transitions and sophisticated system configurations has and may in the future cause delays in production and create challenges in managing supply and demand. This could further result in revenue volatility, quality issues, increased inventory provisions, decreases in product yields and higher material costs, and/or increased warranty costs. Customers may postpone purchasing new architectures or may adopt new technologies more gradually than anticipated, affecting our revenue timing and supply chain expenses.",
+    "period": "Period and definition asserted in this source-bound statement",
+    "definition": "Verify the specified target in its complete statement and cited source context.",
+    "source_binding": {
+      "target": {
+        "key": "number_21:context_claim:0:837:Source-bound claim context",
+        "kind": "context_claim",
+        "text": "We continue to execute Data Center compute product introductions, bringing new advanced architectures on a one-year product cadence, including our Rubin platform. We began shipping production units of our new Blackwell Ultra platforms including GB300 in the second quarter of fiscal year 2026. The complexity of our product transitions and sophisticated system configurations has and may in the future cause delays in production and create challenges in managing supply and demand. This could further result in revenue volatility, quality issues, increased inventory provisions, decreases in product yields and higher material costs, and/or increased warranty costs. Customers may postpone purchasing new architectures or may adopt new technologies more gradually than anticipated, affecting our revenue timing and supply chain expenses.",
+        "start": 0,
+        "end": 837,
+        "offset_basis": "quote",
+        "context": [
+          {
+            "kind": "reporting_period",
+            "text": "second quarter of fiscal year 2026",
+            "start": 258,
+            "end": 292,
+            "supported": true
+          },
+          {
+            "kind": "identifier",
+            "text": "GB300",
+            "start": 245,
+            "end": 250,
+            "supported": true
+          }
+        ]
+      }
+    },
+    "semantic": true,
+    "semantic_reason": "The line L580 details product introductions, shipping of Blackwell Ultra platforms including GB300 in Q2 FY2026, and associated supply‑chain risks, matching the claim."
+  },
+  {
+    "id": "number_22",
+    "original": "6.1",
+    "mark": "correct",
+    "reason": "Source binding checked; independent semantic support pending.",
+    "correction": "",
+    "source": "10-K.txt: During fiscal year 2026 and fiscal year 2025, we spent $6.1 billion and $3.4 billion on capital expenditures, respectively. We expect to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of our business.",
+    "file": "10-K.txt",
+    "quote": "During fiscal year 2026 and fiscal year 2025, we spent $6.1 billion and $3.4 billion on capital expenditures, respectively. We expect to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of our business.",
+    "period": "Period and definition asserted in this source-bound statement",
+    "definition": "Verify the specified target in its complete statement and cited source context.",
+    "source_binding": {
+      "target": {
+        "key": "number_22:financial_number:56:59:6.1",
+        "kind": "financial_number",
+        "text": "6.1",
+        "start": 56,
+        "end": 59,
+        "offset_basis": "quote",
+        "context": [
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2026",
+            "start": 7,
+            "end": 23,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2025",
+            "start": 28,
+            "end": 44,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2027",
+            "start": 170,
+            "end": 186,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2026",
+            "start": 199,
+            "end": 215,
+            "supported": true
+          }
+        ]
+      }
+    },
+    "semantic": true,
+    "semantic_reason": "Line L780 shows $6.1 billion spent on capital expenditures in fiscal year 2026, directly matching the financial number claim."
+  },
+  {
+    "id": "number_23",
+    "original": "3.4",
+    "mark": "correct",
+    "reason": "Source binding checked; independent semantic support pending.",
+    "correction": "",
+    "source": "10-K.txt: During fiscal year 2026 and fiscal year 2025, we spent $6.1 billion and $3.4 billion on capital expenditures, respectively. We expect to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of our business.",
+    "file": "10-K.txt",
+    "quote": "During fiscal year 2026 and fiscal year 2025, we spent $6.1 billion and $3.4 billion on capital expenditures, respectively. We expect to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of our business.",
+    "period": "Period and definition asserted in this source-bound statement",
+    "definition": "Verify the specified target in its complete statement and cited source context.",
+    "source_binding": {
+      "target": {
+        "key": "number_23:financial_number:73:76:3.4",
+        "kind": "financial_number",
+        "text": "3.4",
+        "start": 73,
+        "end": 76,
+        "offset_basis": "quote",
+        "context": [
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2026",
+            "start": 7,
+            "end": 23,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2025",
+            "start": 28,
+            "end": 44,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2027",
+            "start": 170,
+            "end": 186,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2026",
+            "start": 199,
+            "end": 215,
+            "supported": true
+          }
+        ]
+      }
+    },
+    "semantic": true,
+    "semantic_reason": "Line L780 shows $3.4 billion spent on capital expenditures in fiscal year 2025, satisfying the claim."
+  },
+  {
+    "id": "number_24",
+    "original": "31.726530612244897",
+    "mark": "correct",
+    "reason": "Recomputed ratio from quoted inputs; definition: Supplied market price / latest annual diluted EPS; annual, not forward or trailing-quarter EPS.",
+    "correction": "31.72653061224489795918367347",
+    "source": "LSEG Workspace Historical Pricing; NVDA us-gaap:EarningsPerShareDiluted; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html; arithmetic: 155.4600 / 4.9000 = 31.72653061224489795918367347; quoted inputs: price=155.46, subject.diluted_eps.current=4.9; arithmetic: 155.46 / 4.9; definition: Supplied market price / latest annual diluted EPS; annual, not forward or trailing-quarter EPS."
+  },
+  {
+    "id": "number_25",
+    "original": "155.46",
+    "mark": "correct",
+    "reason": "Market price and saved source/timing provenance compared with the frozen valuation input.",
+    "correction": "155.46",
+    "source": "input_facts.json: LSEG Workspace Historical Pricing"
+  },
+  {
+    "id": "number_26",
+    "original": "4.9",
+    "mark": "correct",
+    "reason": "Exact XBRL fact comparison.",
+    "correction": "4.9",
+    "source": "NVDA us-gaap:EarningsPerShareDiluted; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html"
+  },
+  {
+    "id": "number_27",
+    "original": "0.6038168363141272",
+    "mark": "correct",
+    "reason": "Recomputed ratio from quoted inputs; definition: Operating income / selected total revenue; annual fraction.",
+    "correction": "0.6038168363141272031786901796",
+    "source": "NVDA us-gaap:OperatingIncomeLoss; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html; NVDA us-gaap:Revenues; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html; arithmetic: 130,387,000,000.0000 / 215,938,000,000.0000 = 0.6038168363141272031786901796; quoted inputs: subject.operating_income.current=130387000000, subject.revenue.current=215938000000; arithmetic: 130387000000 / 215938000000; definition: Operating income / selected total revenue; annual fraction."
+  },
+  {
+    "id": "number_28",
+    "original": "130387000000",
+    "mark": "correct",
+    "reason": "Exact XBRL fact comparison.",
+    "correction": "130387000000",
+    "source": "NVDA us-gaap:OperatingIncomeLoss; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html"
+  },
+  {
+    "id": "number_29",
+    "original": "215938000000",
+    "mark": "correct",
+    "reason": "Exact XBRL fact comparison.",
+    "correction": "215938000000",
+    "source": "NVDA us-gaap:Revenues; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html"
+  },
+  {
+    "id": "number_30",
+    "original": "6.1",
+    "mark": "correct",
+    "reason": "Source binding checked; independent semantic support pending.",
+    "correction": "",
+    "source": "10-K.txt: During fiscal year 2026 and fiscal year 2025, we spent $6.1 billion and $3.4 billion on capital expenditures, respectively. We expect to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of our business.",
+    "file": "10-K.txt",
+    "quote": "During fiscal year 2026 and fiscal year 2025, we spent $6.1 billion and $3.4 billion on capital expenditures, respectively. We expect to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of our business.",
+    "period": "Period and definition asserted in this source-bound statement",
+    "definition": "Verify the specified target in its complete statement and cited source context.",
+    "source_binding": {
+      "target": {
+        "key": "number_30:financial_number:56:59:6.1",
+        "kind": "financial_number",
+        "text": "6.1",
+        "start": 56,
+        "end": 59,
+        "offset_basis": "quote",
+        "context": [
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2026",
+            "start": 7,
+            "end": 23,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2025",
+            "start": 28,
+            "end": 44,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2027",
+            "start": 170,
+            "end": 186,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2026",
+            "start": 199,
+            "end": 215,
+            "supported": true
+          }
+        ]
+      }
+    },
+    "semantic": true,
+    "semantic_reason": "Line L780 shows $6.1 billion spent on capital expenditures in fiscal year 2026, directly matching the financial number claim."
+  },
+  {
+    "id": "number_31",
+    "original": "3.4",
+    "mark": "correct",
+    "reason": "Source binding checked; independent semantic support pending.",
+    "correction": "",
+    "source": "10-K.txt: During fiscal year 2026 and fiscal year 2025, we spent $6.1 billion and $3.4 billion on capital expenditures, respectively. We expect to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of our business.",
+    "file": "10-K.txt",
+    "quote": "During fiscal year 2026 and fiscal year 2025, we spent $6.1 billion and $3.4 billion on capital expenditures, respectively. We expect to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of our business.",
+    "period": "Period and definition asserted in this source-bound statement",
+    "definition": "Verify the specified target in its complete statement and cited source context.",
+    "source_binding": {
+      "target": {
+        "key": "number_31:financial_number:73:76:3.4",
+        "kind": "financial_number",
+        "text": "3.4",
+        "start": 73,
+        "end": 76,
+        "offset_basis": "quote",
+        "context": [
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2026",
+            "start": 7,
+            "end": 23,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2025",
+            "start": 28,
+            "end": 44,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2027",
+            "start": 170,
+            "end": 186,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2026",
+            "start": 199,
+            "end": 215,
+            "supported": true
+          }
+        ]
+      }
+    },
+    "semantic": true,
+    "semantic_reason": "Line L780 shows $3.4 billion spent on capital expenditures in fiscal year 2025, satisfying the claim."
+  },
+  {
+    "id": "number_32",
+    "original": "4.588949069016016",
+    "mark": "correct",
+    "reason": "Recomputed from exact-period SEC Company Facts with formula and source provenance.",
+    "correction": "",
+    "source": "NVDA us-gaap:AssetsCurrent; None to 2026-07-26; 0001045810-26-000075; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html; NVDA us-gaap:LiabilitiesCurrent; None to 2026-07-26; 0001045810-26-000075; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html",
+    "definition": "current assets / current liabilities",
+    "period": "{'end': '2026-07-26'}",
+    "financial_health": true
+  },
+  {
+    "id": "number_33",
+    "original": "1.9875403891303842",
+    "mark": "correct",
+    "reason": "Recomputed from exact-period SEC Company Facts with formula and source provenance.",
+    "correction": "",
+    "source": "NVDA us-gaap:CashAndCashEquivalentsAtCarryingValue; None to 2026-07-26; 0001045810-26-000075; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html; NVDA us-gaap:AccountsReceivableNetCurrent; None to 2026-07-26; 0001045810-26-000075; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html; NVDA us-gaap:LiabilitiesCurrent; None to 2026-07-26; 0001045810-26-000075; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html",
+    "definition": "(cash and cash equivalents + net current receivables) / current liabilities; excludes inventory and investments",
+    "period": "{'end': '2026-07-26'}",
+    "financial_health": true
+  },
+  {
+    "id": "number_34",
+    "original": "0.6038168363141272",
+    "mark": "correct",
+    "reason": "Recomputed from exact-period SEC Company Facts with formula and source provenance.",
+    "correction": "",
+    "source": "NVDA us-gaap:OperatingIncomeLoss; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html; NVDA us-gaap:Revenues; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html",
+    "definition": "operating income / revenue for the same annual period",
+    "period": "{'start': '2025-01-27', 'end': '2026-01-25'}",
+    "financial_health": true
+  },
+  {
+    "id": "number_35",
+    "original": "0.14571323760612095",
+    "mark": "correct",
+    "reason": "Recomputed from exact-period SEC Company Facts with formula and source provenance.",
+    "correction": "",
+    "source": "NVDA us-gaap:LongTermDebtNoncurrent; None to 2026-07-26; 0001045810-26-000075; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html; NVDA us-gaap:LongTermDebtCurrent; None to 2026-07-26; 0001045810-26-000075; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html; NVDA us-gaap:StockholdersEquity; None to 2026-07-26; 0001045810-26-000075; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html; NVDA us-gaap:LongTermDebt; None to 2026-07-26; 0001045810-26-000075; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html",
+    "definition": "(current and noncurrent carrying-value long-term and convertible debt components) / stockholders' equity; an available same-filing broad debt total must reconcile to the component sum; excludes fair-value debt, leases, maturity schedules, debt securities, and other short-term borrowings",
+    "period": "{'end': '2026-07-26'}",
+    "financial_health": true
+  },
+  {
+    "id": "number_36",
+    "original": "503.42471042471044",
+    "mark": "correct",
+    "reason": "Recomputed from exact-period SEC Company Facts with formula and source provenance.",
+    "correction": "",
+    "source": "NVDA us-gaap:OperatingIncomeLoss; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html; NVDA us-gaap:InterestExpenseNonoperating; 2025-01-27 to 2026-01-25; 0001045810-26-000021; https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html",
+    "definition": "operating income / interest expense for the same annual period",
+    "period": "{'start': '2025-01-27', 'end': '2026-01-25'}",
+    "financial_health": true
+  },
+  {
+    "id": "number_37",
+    "original": "Source-bound claim context",
+    "mark": "correct",
+    "reason": "Source binding checked; independent semantic support pending.",
+    "correction": "",
+    "source": "10-K.txt, line 107: NVIDIA has a platform strategy, bringing together hardware, systems, software, algorithms, libraries, AI models and training data sets, and services to create unique value for the markets we serve. While the computing requirements of these end markets are diverse, we address them with a unified underlying programmable architecture allowing us to support several multi-billion-dollar end markets with the same underlying technology by using a variety of software stacks developed either internally or by third-party developers and partners. The large and growing number of developers and installed base across our platforms strengthens our ecosystem and increases the value of our platform for our customers.",
+    "file": "10-K.txt",
+    "quote": "NVIDIA has a platform strategy, bringing together hardware, systems, software, algorithms, libraries, AI models and training data sets, and services to create unique value for the markets we serve. While the computing requirements of these end markets are diverse, we address them with a unified underlying programmable architecture allowing us to support several multi-billion-dollar end markets with the same underlying technology by using a variety of software stacks developed either internally or by third-party developers and partners. The large and growing number of developers and installed base across our platforms strengthens our ecosystem and increases the value of our platform for our customers.",
+    "period": "Period asserted in the Insight and its cited source context",
+    "definition": "Full Insight claim, preserving subject, causality and qualifications: NVIDIA’s platform strategy unifies hardware, software and services to create unique value across its target markets",
+    "source_binding": {
+      "insight": {
+        "file": "10-K.txt",
+        "line": 107
+      },
+      "statement": "NVIDIA’s platform strategy unifies hardware, software and services to create unique value across its target markets",
+      "target": {
+        "key": "number_37:context_claim:0:115:Source-bound claim context",
+        "kind": "context_claim",
+        "text": "NVIDIA’s platform strategy unifies hardware, software and services to create unique value across its target markets",
+        "start": 0,
+        "end": 115,
+        "offset_basis": "statement",
+        "context": []
+      }
+    },
+    "semantic": true,
+    "quoted_input": "Insight: NVIDIA’s platform strategy unifies hardware, software and services to create unique value across its target markets [10-K.txt, line 107].",
+    "semantic_reason": "Line L107 describes NVIDIA’s platform strategy unifying hardware, software, and services to create unique value for target markets."
+  },
+  {
+    "id": "number_38",
+    "original": "6.1",
+    "mark": "correct",
+    "reason": "Source binding checked; independent semantic support pending.",
+    "correction": "",
+    "source": "10-K.txt, line 780: During fiscal year 2026 and fiscal year 2025, we spent $6.1 billion and $3.4 billion on capital expenditures, respectively. We expect to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of our business.",
+    "file": "10-K.txt",
+    "quote": "During fiscal year 2026 and fiscal year 2025, we spent $6.1 billion and $3.4 billion on capital expenditures, respectively. We expect to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of our business.",
+    "period": "Period asserted in the Insight and its cited source context",
+    "definition": "Full Insight claim, preserving subject, causality and qualifications: NVIDIA reported capital expenditures of $6.1 billion in fiscal 2026 and $3.4 billion in fiscal 2025",
+    "source_binding": {
+      "insight": {
+        "file": "10-K.txt",
+        "line": 780
+      },
+      "statement": "NVIDIA reported capital expenditures of $6.1 billion in fiscal 2026 and $3.4 billion in fiscal 2025",
+      "target": {
+        "key": "number_38:financial_number:41:44:6.1",
+        "kind": "financial_number",
+        "text": "6.1",
+        "start": 41,
+        "end": 44,
+        "offset_basis": "statement",
+        "context": [
+          {
+            "kind": "reporting_period",
+            "text": "fiscal 2026",
+            "start": 56,
+            "end": 67,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal 2025",
+            "start": 88,
+            "end": 99,
+            "supported": true
+          }
+        ]
+      }
+    },
+    "semantic": true,
+    "quoted_input": "Insight: NVIDIA reported capital expenditures of $6.1 billion in fiscal 2026 and $3.4 billion in fiscal 2025 [10-K.txt, line 780].",
+    "semantic_reason": "The quoted line L780 states $6.1 billion capital expenditures for fiscal 2026, matching the insight claim."
+  },
+  {
+    "id": "number_39",
+    "original": "3.4",
+    "mark": "correct",
+    "reason": "Source binding checked; independent semantic support pending.",
+    "correction": "",
+    "source": "10-K.txt, line 780: During fiscal year 2026 and fiscal year 2025, we spent $6.1 billion and $3.4 billion on capital expenditures, respectively. We expect to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of our business.",
+    "file": "10-K.txt",
+    "quote": "During fiscal year 2026 and fiscal year 2025, we spent $6.1 billion and $3.4 billion on capital expenditures, respectively. We expect to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of our business.",
+    "period": "Period asserted in the Insight and its cited source context",
+    "definition": "Full Insight claim, preserving subject, causality and qualifications: NVIDIA reported capital expenditures of $6.1 billion in fiscal 2026 and $3.4 billion in fiscal 2025",
+    "source_binding": {
+      "insight": {
+        "file": "10-K.txt",
+        "line": 780
+      },
+      "statement": "NVIDIA reported capital expenditures of $6.1 billion in fiscal 2026 and $3.4 billion in fiscal 2025",
+      "target": {
+        "key": "number_39:financial_number:73:76:3.4",
+        "kind": "financial_number",
+        "text": "3.4",
+        "start": 73,
+        "end": 76,
+        "offset_basis": "statement",
+        "context": [
+          {
+            "kind": "reporting_period",
+            "text": "fiscal 2026",
+            "start": 56,
+            "end": 67,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal 2025",
+            "start": 88,
+            "end": 99,
+            "supported": true
+          }
+        ]
+      }
+    },
+    "semantic": true,
+    "quoted_input": "Insight: NVIDIA reported capital expenditures of $6.1 billion in fiscal 2026 and $3.4 billion in fiscal 2025 [10-K.txt, line 780].",
+    "semantic_reason": "The quoted line L780 states $3.4 billion capital expenditures for fiscal 2025, matching the insight claim."
+  },
+  {
+    "id": "number_40",
+    "original": "Source-bound claim context",
+    "mark": "correct",
+    "reason": "Source binding checked; independent semantic support pending.",
+    "correction": "",
+    "source": "10-K.txt, line 780: During fiscal year 2026 and fiscal year 2025, we spent $6.1 billion and $3.4 billion on capital expenditures, respectively. We expect to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of our business.",
+    "file": "10-K.txt",
+    "quote": "During fiscal year 2026 and fiscal year 2025, we spent $6.1 billion and $3.4 billion on capital expenditures, respectively. We expect to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of our business.",
+    "period": "Period asserted in the Insight and its cited source context",
+    "definition": "Full Insight claim, preserving subject, causality and qualifications: NVIDIA plans to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of its business",
+    "source_binding": {
+      "insight": {
+        "file": "10-K.txt",
+        "line": 780
+      },
+      "statement": "NVIDIA plans to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of its business",
+      "target": {
+        "key": "number_40:context_claim:0:139:Source-bound claim context",
+        "kind": "context_claim",
+        "text": "NVIDIA plans to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of its business",
+        "start": 0,
+        "end": 139,
+        "offset_basis": "statement",
+        "context": [
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2027",
+            "start": 49,
+            "end": 65,
+            "supported": true
+          },
+          {
+            "kind": "reporting_period",
+            "text": "fiscal year 2026",
+            "start": 78,
+            "end": 94,
+            "supported": true
+          }
+        ]
+      }
+    },
+    "semantic": true,
+    "quoted_input": "Insight: NVIDIA plans to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026 to support the future growth of its business [10-K.txt, line 780].",
+    "semantic_reason": "The quoted line L780 explicitly says NVIDIA expects to increase capital expenditures in fiscal year 2027 relative to fiscal year 2026."
+  }
+]

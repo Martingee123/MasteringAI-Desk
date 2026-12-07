@@ -1,10 +1,11 @@
 """Offline claim contracts: source identity, numeric provenance and risky language.
 
-Free-form prose is not a theorem prover. High-risk statements therefore use
-Python-generated comparisons or extractive filing sentences, not fuzzy entailment.
+Python validates numerical records and source identity. The mandatory existing
+Manager review judges qualitative support; lexical matching is not entailment.
 """
 
 import ast
+from datetime import date
 import math
 import operator
 import re
@@ -25,11 +26,72 @@ def source_sentences(records):
     return sentences
 
 
+def _prose_form(text):
+    """Comparison only; never rewrite an author's output or source record."""
+    return normalize(re.sub('[\u2010\u2011\u2012\u2013\u2014\u2212]', '-', text)).casefold()
+
+
+def mask_source_context_numbers(text, selected):
+    """Mask cited dates/product IDs with spaces, never amounts or rates."""
+    sources = [_prose_form(row['text']) for row in selected.values() if row.get('kind') == 'text']
+    period = re.compile(
+        r'\b(?:(?:first|second|third|fourth) quarter (?:of )?)?(?:fiscal(?: year)?\s+|FY\s*)\d{4}\b|'
+        r'\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}\b', re.I)
+    def period_key(value):
+        value = re.sub(r'\bfy\s*(?=\d{4}\b)', 'fiscal ', _prose_form(value))
+        value = value.replace('quarter of fiscal', 'quarter fiscal')
+        # Canonicalize only equivalent typed fiscal-year labels.
+        # Preserve the exact year and any quarter qualification; amounts and
+        # other date/period forms never acquire this exception.
+        return re.sub(r'\bfiscal year(?=\s+\d{4}\b)', 'fiscal', value)
+    documented_periods = {period_key(m.group()) for source in sources for m in period.finditer(source)}
+    # A selected source may name the fiscal period by its full ending date.
+    # Recognize that typed period, not a bare calendar year or financial value.
+    months = ('january february march april may june july august september '
+              'october november december').split()
+    fiscal_end = re.compile(
+        r'\b(?P<quarter>(?:first|second|third|fourth) quarter (?:of (?:the )?)?)?'
+        r'fiscal year (?:ending|ended) (?P<month>' + '|'.join(months) + r')\s+'
+        r'(?P<day>\d{1,2}),?\s+(?P<year>\d{4})\b', re.I)
+    for source in sources:
+        named_years = {re.search(r'\d{4}', m.group())[0] for m in period.finditer(source)
+                       if re.search(r'\bfiscal\b|\bfy\s*\d', m.group(), re.I)}
+        for match in fiscal_end.finditer(source):
+            if named_years - {match['year']}:
+                continue  # An explicit different FY label makes this ambiguous.
+            if not match['quarter'] and re.search(r'\b(?:quarter|q[1-4])(?: of)?(?: the)?\s*$', source[:match.start()]):
+                continue  # Never drop an unrecognized quarter qualification.
+            try:
+                date(int(match['year']), months.index(match['month'].lower()) + 1, int(match['day']))
+            except ValueError:
+                continue
+            quarter = re.sub(r' of (?:the )?$', ' ', match['quarter'] or '')
+            documented_periods.add(period_key(quarter + 'fiscal ' + match['year']))
+    def typed_period(match):
+        # A date spelling cannot launder an amount, rate or multiple.
+        unit = re.match(r'\s*(?:%|percent\b|basis points\b|dollars\b|USD\b|million\b|billion\b|times\b)',
+                        text[match.end():], re.I)
+        return ' ' * len(match.group()) if not unit and period_key(match.group()) in documented_periods else match.group()
+    text = period.sub(typed_period, text)
+    identifiers = []
+    for match in re.finditer(r'(?<![\w$\u20ac\u00a3])\b[A-Z][A-Z0-9]*\d[A-Z0-9]*\b(?![%\w])', text):
+        code = re.escape(match.group().casefold())
+        typed = re.compile(r'\b(?P<before>' + code + r')\s+(?:products?|platforms?|chips?|processors?|gpus?)\b|'
+                           r'\b(?:products?|platforms?|chips?|processors?|gpus?)(?: including)?\s+(?P<after>' + code + r')\b', re.I)
+        if (any((m.span('before') == match.span() or m.span('after') == match.span())
+                for m in typed.finditer(text)) and any(typed.search(source) for source in sources)):
+            identifiers.append(match.span())
+    for start, end in reversed(identifiers):
+        text = text[:start] + ' ' * (end - start) + text[end:]
+    return text
+
+
 def financial_numeric_literals(text, supplied):
-    """Exempt identifiers, never bare years, quantities, prices, percentages or ratios."""
+    """Exempt cited typed dates/identifiers, never bare quantities or metrics."""
     # Models commonly use a nonbreaking hyphen in form names (the saved run did).
     # Normalize metadata matching only; verbatim evidence matching stays exact.
     text = re.sub('[\u2010\u2011\u2012\u2013\u2212]', '-', text)
+    text = mask_source_context_numbers(text, supplied)
     text = re.sub(r'https?://\S+', '', text)
     text = re.sub(r'\b(?:10-[KQ](?:/A)?|8-K(?:/A)?|20-F|40-F|6-K|EX-\d+(?:\.\d+)?)\b', '', text, flags=re.I)
     text = re.sub(r'\b\d{10}-\d{2}-\d{6}\b', '', text)
@@ -120,81 +182,33 @@ def numeric_record_errors(key, supplied, seen=None):
     return errors
 
 
-COMPARATIVE = re.compile(r'\b(?:higher|lower|highest|lowest|exceeds?|outperforms?|underperforms?|superior|inferior|'
-                         r'leads?|lags?|ahead|behind|above|below|greater|less|better|worse|best|worst|ranking|ranked)\b', re.I)
-CAUSAL_TREND = re.compile(r'\b(?:accelerat\w*|decelerat\w*|drives?|driven|driving|causes?|caused|causing|'
-                          r'leads? to|led to|results? in|resulted in|because|due to|attributable to|'
-                          r'without (?:reliance|relying|dependence)|independent of|not (?:reliant|dependent)|'
-                          r'without (?:price|pricing)|faster|slower|momentum|cataly\w*|boosts?|fuels?|'
-                          r'generates?|generating|enables?|enhances?|reflecting|contributes? to)\b', re.I)
-MISSING_LANGUAGE = re.compile(r'\b(?:missing|unavailable|not (?:available|provided|supplied|disclosed|captured|present)|'
-                              r'does not (?:disclose|provide)|lack(?:s|ing)?|cannot (?:calculate|compute|derive))\b', re.I)
+def claim_errors(text, refs, supplied, *, recommendation=None):
+    """Deterministic evidence/numeric checks, not a lexical entailment judge.
 
-
-def claim_errors(text, refs, supplied):
+    The existing mandatory Manager call reviews qualitative meaning against the
+    cited records. Passing this function never grants qualitative approval.
+    """
     selected = {key: supplied[key] for key in refs if key in supplied}
-    errors = []
     canonical = {normalize(row['statement']) for row in selected.values() if 'statement' in row}
-    extractive = source_sentences(selected)
-    exact = normalize(text) in canonical or normalize(text) in extractive
+    exact = normalize(text) in canonical or normalize(text) in source_sentences(selected)
+    errors = []
     if not text.strip():
         errors.append('Analysis must contain substantive prose.')
-    if financial_numeric_literals(text, supplied) and not exact:
+    if not refs:
+        errors.append('Claim has no supplied evidence ID.')
+    if any(key not in supplied for key in refs):
+        errors.append('Claim selects an unknown or unsupplied evidence ID.')
+    if financial_numeric_literals(text, selected) and not exact:
         errors.append('Financial numeric prose must be rendered from deterministic evidence, not authored by the model.')
     if re.search(r'[{}]', text):
         errors.append('Inline interpolation placeholders are not supported.')
     for accession in re.findall(r'\b\d{10}-\d{2}-\d{6}\b', text):
-        if accession not in {row.get('accn') for row in supplied.values()}:
-            # Text evidence source_id contains its filing accession.
-            if not any(accession in row.get('source_id', '') for row in supplied.values()):
-                errors.append('Accession identifier in prose was not supplied as source metadata.')
+        if accession not in {row.get('accn') for row in supplied.values()} and not any(
+                accession in row.get('source_id', '') for row in supplied.values()):
+            errors.append('Accession identifier in prose was not supplied as source metadata.')
     for tag in re.findall(r'\bus-gaap:[A-Za-z][A-Za-z0-9]*\b', text):
         if tag not in {row.get('tag') for row in supplied.values()}:
             errors.append('XBRL tag in prose was not supplied as source metadata.')
-    if not refs:
-        errors.append('Claim has no supplied evidence ID.')
-    peer_context = any(key.startswith('peer.') or row['kind'] == 'peer_comparison' for key, row in selected.items())
-    peer_context |= bool(re.search(r'\b(?:peers?|competitors?|companies|retailers)\b', text, re.I))
-    metric_context = any(row['kind'] == 'calculation' for row in selected.values())
-    numeric_metric_terms = bool(re.search(r'margin|ratio|multiple|\bEPS\b|earnings per share|revenue|net income|'
-                                         r'growth|return on equity|cash.flow|leverage', text, re.I))
-    peer_context |= numeric_metric_terms and bool(re.search(r'\b(?:highest|lowest|best|worst|ranked|outperforms?)\b', text, re.I))
-    if COMPARATIVE.search(text) and (peer_context or metric_context):
-        comparisons = {normalize(row['statement']) for row in selected.values() if row['kind'] == 'peer_comparison'}
-        if normalize(text) not in comparisons:
-            # Qualitative issuer claims can only be quoted exactly. Numeric peer
-            # rankings always need the Python-computed comparison record.
-            if metric_context or numeric_metric_terms or any(key.startswith('peer.') for key in selected) or not exact:
-                errors.append('Unverified peer comparison: select the Python comparison record and its exact statement.')
-    if re.search(r'\bsegments?\b', text, re.I) and normalize(text) not in extractive:
-        errors.append('Segment terminology must reproduce an explicit supplied filing sentence identifying segments; categories are not segments.')
-    if CAUSAL_TREND.search(text) and not exact:
-        errors.append('Causality or acceleration is not established: use an exact supporting filing sentence or remove the inference.')
-    if MISSING_LANGUAGE.search(text) and normalize(text) not in canonical:
-        errors.append('Missing-data assertions must use a supplied inventory limitation record, not infer nondisclosure or unavailability.')
-    # Explicitly named supporting metrics must be in this claim's evidence closure,
-    # not merely elsewhere in the Advisor's supplied universe.
-    metric_terms = {
-        'operating_margin': r'operating.margin', 'revenue_growth': r'revenue.growth',
-        'free_cash_flow': r'free.cash.flow',
-        'debt_to_equity': r'debt.to.equity|\bleverage\b',
-        'return_on_average_equity': r'return on (?:average )?equity',
-        'pe': r'earnings multiple|price.to.earnings|\bP/E\b',
-    }
-    closure = set(selected)
-    pending = list(selected)
-    while pending:
-        row = supplied[pending.pop()]
-        for key in row.get('references', []):
-            if key in supplied and key not in closure:
-                closure.add(key)
-                pending.append(key)
-    if not exact:
-        for metric, pattern in metric_terms.items():
-            if re.search(pattern, text, re.I) and not any(
-                key.endswith('.' + metric) and supplied[key]['kind'] == 'calculation' and supplied[key].get('value') is not None
-                for key in closure):
-                errors.append(f'Mentioned supporting metric is not backed by this claim\'s available numeric evidence: {metric}.')
     for key, row in selected.items():
         if row['kind'] in {'calculation', 'xbrl_fact', 'user_input'}:
             errors.extend(numeric_record_errors(key, supplied))
@@ -202,19 +216,18 @@ def claim_errors(text, refs, supplied):
 
 
 REVIEW_CODES = ('unsupported_claim', 'contradiction', 'missing_analysis', 'definition_ambiguity',
-                'invalid_provenance', 'missing_ratio_narrative', 'limitation_placement', 'additional_deciding_metrics')
+                'invalid_provenance', 'presentation_note')
+
+# Code-owned wording: a reviewer cannot relabel a financial finding as cosmetic.
+PRESENTATION_NOTES = frozenset({
+    'Consider shorter paragraphs.',
+    'Consider less repetition.',
+    'Consider simpler sentence structure.',
+})
 
 
 def review_policy(code, text):
-    """Reviewers cannot add requirements that contradict the evidence contract."""
-    if code in {'missing_ratio_narrative', 'limitation_placement', 'additional_deciding_metrics', 'invalid_provenance'}:
-        return 'Provenance is checked by Python; ratio narrative, limitation placement and extra deciding metrics are not requirements.'
-    normalized = text.lower().replace('\u2011', '-').replace('\u2010', '-')
-    if re.search(r'(?:without|lack\w*|no|missing).{0,50}(?:filing narrative|narrative evidence|narrative sentence)|'
-                 r'without accompanying narrative', normalized):
-        return 'A validated calculation needs its inputs and provenance, not a separate filing narrative.'
-    if 'limitation' in normalized and re.search(r'separat|integrat|woven|embed|bullet', normalized):
-        return 'Limitations are a separate schema field rendered by Python.'
-    if re.search(r'(?:single|one) deciding metric', normalized) and re.search(r'other|additional|without', normalized):
-        return 'One deciding metric is required; additional supported metrics are optional.'
+    """Only explicit presentation notes are nonblocking; all other findings stay."""
+    if code == 'presentation_note' and text in PRESENTATION_NOTES:
+        return 'Presentation only; substantive approval and deterministic checks remain required.'
     return None

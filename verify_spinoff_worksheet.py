@@ -22,6 +22,28 @@ WORDS = re.compile(r'\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|
                    r'thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|'
                    r'thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion)\b', re.I)
 UNKNOWN = ('not known', 'not computed', 'not available', 'not applicable')
+WORKSHEET_FACT_TAGS = {
+    'after tax earnings': {'us-gaap:NetIncomeLoss', 'ifrs-full:ProfitLoss'},
+    'depreciation': {'us-gaap:Depreciation', 'ifrs-full:DepreciationExpense'},
+    'capital spending': {'us-gaap:PaymentsToAcquirePropertyPlantAndEquipment',
+                         'ifrs-full:PurchaseOfPropertyPlantAndEquipment',
+                         'us-gaap:PaymentsToAcquireProductiveAssets'},
+    'diluted eps': {'us-gaap:EarningsPerShareDiluted', 'ifrs-full:ProfitLossPerShareDiluted'},
+    'diluted weighted-average shares': {'us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding',
+                                        'ifrs-full:WeightedAverageNumberOfOrdinarySharesOutstandingDiluted'},
+    'point-in-time shares outstanding': {'dei:EntityCommonStockSharesOutstanding', 'us-gaap:CommonStockSharesOutstanding',
+                                         'ifrs-full:NumberOfSharesOutstanding'},
+    'operating cash flow': {'us-gaap:NetCashProvidedByUsedInOperatingActivities',
+                            'ifrs-full:CashFlowsFromUsedInOperatingActivities'},
+    'continuing-operations operating cash flow': {'us-gaap:NetCashProvidedByUsedInOperatingActivitiesContinuingOperations',
+                                                  'ifrs-full:CashFlowsFromUsedInOperatingActivitiesContinuingOperations'},
+    'depreciation and amortization': {'us-gaap:DepreciationDepletionAndAmortization',
+                                      'us-gaap:OtherDepreciationAndAmortization',
+                                      'ifrs-full:DepreciationDepletionAndAmortisation'},
+    'pp&e purchases': {'us-gaap:PaymentsToAcquirePropertyPlantAndEquipment',
+                       'ifrs-full:PurchaseOfPropertyPlantAndEquipment'},
+    'productive-asset purchases': {'us-gaap:PaymentsToAcquireProductiveAssets'},
+}
 
 
 def dec(value):
@@ -58,6 +80,7 @@ def identifiers(text):
                 r'(?m)^\s*#{1,6}\s+\d+\.\s*',
                 # These pipe-delimited fields identify sources, not amounts.
                 r'\|\s*(?:filing|section|date|tag|period|start|end|unit)\s+[^|]*',
+                r'\|\s*(?:accession|form|filed|issuer CIK|filing value|filing scale|spending definition|reason)\s+[^|]*',
                 r'looked in \[[^\]]*\]',
                 r'\b(?:us-gaap|ifrs-full|dei):[A-Za-z0-9_]+']
     for pattern in patterns:
@@ -150,20 +173,159 @@ class Audit:
         unit = re.search(r'\| unit ([^|]+)', self.text)
         scale = re.search(r'\| scale ([+-]?\d+)\b', self.text)
         self.require(all((tag, period, unit, scale)), 'facts claim requires exact tag, period, unit and scale')
-        records = list(self.fact_records(json.loads(self.local('facts.json').read_text(encoding='utf-8-sig'))))
+        source_file = re.search(r'\| facts (facts\.json|companyfacts\.json)\b', self.text)
+        accession = re.search(r'\| accession (\d{10}-\d{2}-\d{6})\b', self.text)
+        form = re.search(r'\| form (10-K/A|10-K|10-Q/A|10-Q)\b', self.text)
+        filed = re.search(r'\| filed (\d{4}-\d\d-\d\d)\b', self.text)
+        issuer = re.search(r'\| issuer CIK (\d{1,10})\b', self.text)
+        filing_value = re.search(r'\| filing value ([^|]+)', self.text)
+        filing_scale = re.search(r'\| filing scale ([+-]?\d+)\b', self.text)
+        label = self.text.split(': ', 1)[0].casefold()
+        self.require(source_file and accession and form and filed and issuer and filing_value and filing_scale,
+                     'facts claim lacks exact saved accession/form/date/issuer and inline display provenance')
+        self.require(tag[1].strip() in WORKSHEET_FACT_TAGS.get(label, set()),
+                     'XBRL tag is not accepted for this worksheet input label')
+        run_path = self.local('run.json')
+        run = json.loads(run_path.read_text(encoding='utf-8-sig'))
+        run_cik = str(run.get('company', {}).get('cik', run.get('cik', '')))
+        self.require(run_cik.isdigit() and run_cik.lstrip('0') == issuer[1].lstrip('0'),
+                     'worksheet issuer differs from saved run identity')
+        records = self.saved_company_fact_records(source_file[1], tag[1].strip())
         start, end = (period[1], period[2]) if period[2] else (None, period[1])
-        records = [r for r in records if r['tag'] == tag[1].strip() and r.get('start') == start
+        records = [r for r in records if r['tag'] == tag[1].strip() and (r.get('start') or None) == start
                    and r.get('end', r.get('instant')) == end and r.get('unit') == unit[1].strip()
-                   and int(r.get('scale', 0)) == int(scale[1])]
+                   and int(r.get('scale', 0)) == int(scale[1])
+                   and r.get('accn') == accession[1] and r.get('form') == form[1]
+                   and r.get('filed') == filed[1]
+                   and str(r.get('issuer_cik', issuer[1])).lstrip('0') == issuer[1].lstrip('0')]
         self.require(bool(records), 'no exact facts-file tag/period/unit/scale match')
+        reported_currency = json.loads(self.local('facts.json').read_text(encoding='utf-8-sig')).get('currency')
+        amount_currency = (unit[1].strip().split('/', 1)[0] if '/' in unit[1].strip()
+                           else unit[1].strip() if re.fullmatch(r'[A-Z]{3}', unit[1].strip()) else None)
+        if amount_currency:
+            self.require(re.fullmatch(r'[A-Z]{3}', str(reported_currency or '')) is not None and
+                         amount_currency == reported_currency,
+                         'worksheet fact currency differs from the saved issuer reporting currency')
         claim = NUMBER.match(self.text.split(': ', 1)[1])
         self.require(claim is not None, 'facts claim lacks a numeric value')
         body = self.text.split(': ', 1)[1].split(' | ', 1)[0]
         self.require(body in (claim[0], claim[0]+' '+unit[1].strip()),
                      'printed facts value unit/scale differs from the cited record', claim[0])
-        self.require(all(dec(r.get('val', r.get('value'))) == dec(claim[0]) for r in records), 'facts-file value mismatch', claim[0])
+        self.require(all(dec(r.get('val', r.get('value'))) == dec(claim[0]) for r in records),
+                     'facts-file value mismatch', claim[0])
+        self.require(len({dec(r.get('val', r.get('value'))) for r in records}) == 1,
+                     'conflicting exact source facts')
+        if start:
+            self.require(330 <= (date.fromisoformat(end)-date.fromisoformat(start)).days <= 380,
+                         'duration input is not a complete annual period')
+        elif label != 'point-in-time shares outstanding':
+            self.fail('instant context is valid only for point-in-time shares')
+        if label == 'capital spending':
+            definition = re.search(r'\| spending definition ([^|]+)', self.text)
+            self.require(definition is not None, 'capital spending must identify its spending definition')
+            if tag[1].strip() == 'us-gaap:PaymentsToAcquireProductiveAssets':
+                self.require(definition[1] == 'broader productive-asset purchases; not PP&E-only',
+                             'productive-asset spending is mislabeled as PP&E-only')
+            else:
+                self.require(definition[1] == 'PP&E purchases only',
+                             'PP&E spending definition is missing or altered')
+        elif label == 'pp&e purchases':
+            definition = re.search(r'\| spending definition ([^|]+)', self.text)
+            self.require(tag[1].strip() != 'us-gaap:PaymentsToAcquireProductiveAssets' and definition and
+                         definition[1] == 'PP&E purchases only',
+                         'PP&E purchase label/definition does not match the cited tag')
+        elif label == 'productive-asset purchases':
+            definition = re.search(r'\| spending definition ([^|]+)', self.text)
+            self.require(tag[1].strip() == 'us-gaap:PaymentsToAcquireProductiveAssets' and definition and
+                         definition[1] == 'broader productive-asset purchases; not PP&E-only',
+                         'productive-asset label/definition does not match the cited tag')
+        self.verify_filing_fact(tag[1].strip(), period, unit[1].strip(), accession[1], form[1], filed[1],
+                                issuer[1], filing_value[1].strip(), int(filing_scale[1]), dec(claim[0]))
         remainder = re.sub(r'\| scale [+-]?\d+\b', '', self.text)
         self.require(len(tokens(remainder)) == 1, 'unverified additional numeric facts claim')
+
+    def saved_company_fact_records(self, source_file, wanted_tag):
+        path = self.local(source_file)
+        raw = json.loads(path.read_text(encoding='utf-8-sig'))
+        if source_file == 'facts.json':
+            return [row for row in self.fact_records(raw) if row.get('tag') == wanted_tag]
+        namespace, _, name = wanted_tag.partition(':')
+        result = []
+        for unit, rows in raw.get('facts', {}).get(namespace, {}).get(name, {}).get('units', {}).items():
+            for row in rows:
+                result.append({**row, 'tag': wanted_tag, 'unit': unit, 'scale': 0,
+                               'issuer_cik': str(json.loads(self.local('run.json').read_text(encoding='utf-8-sig'))
+                                                 .get('company', {}).get('cik', ''))})
+        return result
+
+    def verify_filing_fact(self, tag, period, unit, accession, form, filed, cik, display_value, display_scale, base_value):
+        manifest_path = self.local('filings.json')
+        manifest = json.loads(manifest_path.read_text(encoding='utf-8-sig'))
+        entries = list(manifest.items()) if isinstance(manifest, dict) else [(str(i), row) for i, row in enumerate(manifest)]
+        for amendment in manifest.get('amendments', []) if isinstance(manifest, dict) else []:
+            saved = amendment.get('saved_primary', '')
+            if saved:
+                entries.append((str(Path(saved).with_suffix('')), amendment))
+        matches = [(label, row) for label, row in entries if isinstance(row, dict)
+                   and row.get('accessionNumber') == accession and row.get('form') == form
+                   and row.get('filingDate') == filed]
+        self.require(len(matches) == 1, 'filing accession/form/date does not resolve to one saved filing')
+        label, _ = matches[0]
+        html = self.local(Path(label).with_suffix('.html') if str(label).lower().endswith(('.txt', '.html', '.xml'))
+                          else str(label)+'.html')
+        from bs4 import BeautifulSoup
+        soup = BeautifulSoup(html.read_text(encoding='utf-8-sig'), 'html.parser')
+        def tags(name, scope=soup):
+            return scope.find_all(lambda node: node.name and node.name.split(':')[-1].lower() == name)
+        contexts = {node.get('id'): node for node in tags('context')}
+        units = {node.get('id'): node for node in tags('unit')}
+        start, end = (period[1], period[2]) if period[2] else ('', period[1])
+        reconciled = set()
+        for node in tags('nonfraction'):
+            if node.get('name') != tag:
+                continue
+            context, unit_node = contexts.get(node.get('contextref')), units.get(node.get('unitref'))
+            if context is None or unit_node is None or tags('segment', context) or tags('scenario', context):
+                continue
+            ids = tags('identifier', context)
+            if len(ids) != 1 or ids[0].get_text(strip=True).lstrip('0') != cik.lstrip('0'):
+                continue
+            starts, ends, instants = tags('startdate', context), tags('enddate', context), tags('instant', context)
+            if start:
+                if len(starts) != 1 or len(ends) != 1 or instants or starts[0].get_text(strip=True) != start or ends[0].get_text(strip=True) != end:
+                    continue
+            elif len(instants) != 1 or starts or ends or instants[0].get_text(strip=True) != end:
+                continue
+            measures = [node.get_text(strip=True) for node in tags('measure', unit_node)]
+            divide = bool(tags('divide', unit_node))
+            if re.fullmatch(r'[A-Z]{3}/shares', unit):
+                expected_currency = unit.split('/', 1)[0]
+                numerator, denominator = tags('unitnumerator', unit_node), tags('unitdenominator', unit_node)
+                n_measures = tags('measure', numerator[0]) if len(numerator) == 1 else []
+                d_measures = tags('measure', denominator[0]) if len(denominator) == 1 else []
+                if (not divide or len(n_measures) != 1 or len(d_measures) != 1 or
+                    n_measures[0].get_text(strip=True) != 'iso4217:'+expected_currency or
+                    d_measures[0].get_text(strip=True).split(':')[-1] != 'shares'):
+                    continue
+            elif unit == 'shares':
+                if divide or measures not in (['xbrli:shares'], ['shares']):
+                    continue
+            elif divide or measures != ['iso4217:'+unit]:
+                continue
+            literal = node.get_text('', strip=True).replace(',', '').replace(' ', '')
+            if not re.fullmatch(r'\(?[+-]?\d+(?:\.\d+)?\)?', literal):
+                continue
+            shown = dec(literal.strip('()'))
+            if literal.startswith('(') or node.get('sign') == '-':
+                shown = -shown
+            scale = node.get('scale')
+            if scale is None or not re.fullmatch(r'[+-]?\d{1,2}', scale):
+                continue
+            if (literal, int(scale)) != (re.sub(r'[,\s]', '', display_value), display_scale):
+                continue
+            if shown * (Decimal(10) ** int(scale)) == base_value:
+                reconciled.add((literal, int(scale)))
+        self.require(len(reconciled) == 1, 'inline filing fact/context/display does not match saved source claim')
 
     def filing_paths(self, source):
         paths = []
@@ -328,6 +490,28 @@ class Audit:
         return self.rows_cache[key]
 
     def price(self):
+        if '| filing LSEG Workspace |' in self.text:
+            from market_price_provenance import validate_record
+            selected = validate_record(self.folder, required=True)
+            self.require(selected.get('status') == 'available', 'selected LSEG market price is unavailable')
+            section = self.text.split('| section ', 1)[1].split(' | date ', 1)[0]
+            self.require(('Instrument '+selected['instrument']) in section and
+                         ('field '+selected['field']) in section and
+                         ('adjustment '+selected['adjustment']) in section and
+                         ('market_price.json SHA256 '+selected['record_sha256']) in section and
+                         ('SEC filing accession '+str(selected.get('accession'))) in section and
+                         ('accepted '+str(selected.get('accepted_time'))) in section,
+                         'worksheet LSEG price provenance differs from the frozen selection')
+            found = re.search(r'\| date (\d{4}-\d\d-\d\d)', self.text)
+            self.require(found is not None and found[1] == selected['date'],
+                         'worksheet LSEG price date differs from the frozen selection')
+            claims = tokens(self.text)
+            self.require(len(claims) == 1, 'unverified extra LSEG price amount')
+            self.exact(claims[0][0], selected['price'])
+            currency = re.search(r'\b([A-Z]{3})\s*\| filing', self.text)
+            self.require(currency is not None and currency[1] == selected['currency'],
+                         'worksheet LSEG price currency differs from the frozen selection')
+            return
         found = re.search(r'\| filing CLOSES_FILE (\S+) \| section (.*?) \| date (\d{4}-\d\d-\d\d)', self.text)
         self.require(found is not None, 'price lacks exact instrument/date')
         instrument, section, day = found.groups()
@@ -351,6 +535,16 @@ class Audit:
         currency = re.search(r'\b([A-Z]{3})\s*\| filing', self.text)
         if currency:
             self.require(closes_reader.instrument_currency(instrument) == currency[1], 'reader currency mismatch')
+        # New runs bind even a CLOSES_FILE fallback price to the same frozen
+        # pre-filing selection used by the Financial Analyst.
+        if (self.folder/'market_price.json').is_file():
+            from market_price_provenance import validate_record
+            selected = validate_record(self.folder, required=True)
+            if selected.get('status') == 'available' and selected.get('source') == 'CLOSES_FILE':
+                section = self.text.split('| section ', 1)[1].split(' | date ', 1)[0]
+                self.require(selected['instrument'] == instrument and selected['date'] == day
+                             and selected['record_sha256'] in section,
+                             'worksheet CLOSES_FILE price differs from the frozen selection')
 
     def liquidity(self):
         purchase = self.rule(r'Client purchase size:\s*\$([\d,]+(?:\.\d+)?)')
@@ -431,9 +625,14 @@ class Audit:
                 printed = self.fields[name][0]
                 p = re.search(r'\| period (\d{4}-\d\d-\d\d) through (\d{4}-\d\d-\d\d)', printed)
                 u = re.search(r'\| unit ([^|]+)', printed)
+                a = re.search(r'\| accession (\d{10}-\d{2}-\d{6})\b', printed)
+                f = re.search(r'\| form (10-K/A|10-K|10-Q/A|10-Q)\b', printed)
+                d = re.search(r'\| filed (\d{4}-\d\d-\d\d)\b', printed)
+                c = re.search(r'\| issuer CIK (\d{1,10})\b', printed)
                 self.require(p is not None and u is not None, 'annual calculation lacks printed input period/unit')
+                self.require(all((a, f, d, c)), 'annual calculation lacks exact issuer/accession/form provenance')
                 self.require(330 <= (date.fromisoformat(p[2])-date.fromisoformat(p[1])).days <= 380, 'annual calculation cannot use quarterly inputs')
-                signatures.append((p[1], p[2], u[1].strip()))
+                signatures.append((p[1], p[2], u[1].strip(), a[1], f[1], d[1], c[1].lstrip('0')))
             self.require(len(set(signatures)) == 1, 'owner cash flow input periods/units differ')
             self.computed['owner cash flow'] = result
             return
@@ -456,7 +655,7 @@ class Audit:
             case = label.replace(' per share', '')
             incomplete = re.fullmatch('('+NUM+r') / not known = not computed', body)
             if incomplete:
-                self.require(self.field('shares outstanding') == 'not known',
+                self.require(self.field('point-in-time shares outstanding') == 'not known',
                              'incomplete per-share calculation requires shares outstanding marked not known')
                 self.require(case in self.computed, 'incomplete per-share calculation lacks verified total')
                 self.exact(incomplete[1], self.computed[case])
@@ -466,12 +665,12 @@ class Audit:
                 return
             missing = re.fullmatch(r'not computed / ('+NUM+r') = not computed', body)
             if missing:
-                self.exact(missing[1], self.input('shares outstanding'))
+                self.exact(missing[1], self.input('point-in-time shares outstanding'))
                 return
             match = re.fullmatch('('+NUM+r') / ('+NUM+r') = ('+NUM+r')', body)
             self.require(match is not None and case in self.computed, 'per-share value lacks verified total')
-            self.exact(match[1], self.computed[case]); self.exact(match[2], self.input('shares outstanding'))
-            result = self.computed[case]/self.input('shares outstanding')
+            self.exact(match[1], self.computed[case]); self.exact(match[2], self.input('point-in-time shares outstanding'))
+            result = self.computed[case]/self.input('point-in-time shares outstanding')
             self.exact(match[3], result); self.computed[label] = result
             return
         if label == 'price against low case':
@@ -502,8 +701,8 @@ class Audit:
                     self.insider()
                 elif label == 'market value' and claims and 'price times disclosed outstanding shares' in self.text:
                     self.require(len(claims) == 1, 'extra market value number')
-                    self.exact(claims[0][0], self.input('price')*self.input('shares outstanding'))
-                elif '| filing CLOSES_FILE ' in self.text and claims:
+                    self.exact(claims[0][0], self.input('price')*self.input('point-in-time shares outstanding'))
+                elif ('| filing CLOSES_FILE ' in self.text or '| filing LSEG Workspace |' in self.text) and claims:
                     self.price()
                 elif label == 'conviction' and claims:
                     self.require(len(claims) == 1, 'extra conviction number')
@@ -543,6 +742,11 @@ def desk_report_copy(path):
 
 def verify(worksheet, rules_path=ROOT/'spinoff_worksheet.txt'):
     path = Path(worksheet)
+    from qualitative_review import REVIEW_UNRESOLVED_MARKER
+    if (path.name == 'review_required_report.md'
+            or (path.parent/'review_required_manifest.json').exists()
+            or REVIEW_UNRESOLVED_MARKER in path.read_text(encoding='utf-8-sig')):
+        raise ValueError('REVIEW_REQUIRED draft cannot receive Numeric Hook approval.')
     if path.name == 'desk_report.md':
         from one_desk import verify_desk_report
         verify_desk_report(path)

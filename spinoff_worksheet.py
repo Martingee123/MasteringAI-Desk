@@ -17,7 +17,7 @@ import requests
 
 import closes_reader
 import spinoff_seeker as seeker
-from equity_desk import WORKSHEET_TAGS as TAGS
+from equity_desk import WORKSHEET_TAGS as TAGS, WORKSHEET_INPUT_TAGS
 from live_run import reference
 
 ROOT = Path(__file__).resolve().parent
@@ -106,6 +106,14 @@ class Fact:
     tag: str = ''
     source_scale: int = 0
     facts_source: bool = False
+    facts_file: str = 'facts.json'
+    accession: str = ''
+    form: str = ''
+    filing_date: str = ''
+    issuer_cik: str = ''
+    filing_value: str = ''
+    definition: str = ''
+    reason: str = ''
 
     @property
     def known(self):
@@ -116,8 +124,17 @@ class Fact:
         if self.known and self.tag:
             period = self.start+' through '+self.date if self.start else self.date
             provenance = f' | period {period} | unit {self.unit}'
-            provenance += (f' | facts facts.json | tag {self.tag} | scale 0' if self.facts_source else
+            provenance += (f' | facts {self.facts_file} | tag {self.tag} | scale 0' if self.facts_source else
                            ' | scale base units')
+            if self.accession and self.form and self.filing_date and self.issuer_cik:
+                provenance += (f' | accession {self.accession} | form {self.form} | filed {self.filing_date}'
+                               f' | issuer CIK {self.issuer_cik}')
+            if self.facts_source and self.filing_value:
+                provenance += f' | filing value {self.filing_value} | filing scale {self.source_scale}'
+        if self.definition:
+            provenance += ' | spending definition '+self.definition
+        if self.reason and not self.known:
+            provenance += ' | reason '+self.reason
         return (f'{name.replace("_", " ").capitalize()}: {self.value}'
                 f'{(" "+self.unit) if self.unit else ""} | filing {self.filing} | section {self.section}'
                 f' | date {self.date} | {self.classification}'
@@ -144,6 +161,10 @@ def load_saved_run(folder):
     company = run.get('company') or facts.get('company', {})
     if not company.get('ticker') or not str(company.get('cik', '')).isdigit():
         raise ValueError('Saved run must identify one ticker and its CIK')
+    # The saved facts projection records the issuer's reporting currency.
+    # Keep it in memory so auxiliary SEC facts cannot silently switch currency.
+    if re.fullmatch(r'[A-Z]{3}', str(facts.get('currency', ''))):
+        company = {**company, 'currency': facts['currency']}
     manifest = json.loads((folder/'filings.json').read_text(encoding='utf-8'))
     docs = []
     for label, row in manifest.items():
@@ -159,8 +180,49 @@ def load_saved_run(folder):
                                  row.get('filingDate', ''), str(company['cik']), text,
                                  raw if filename.endswith(('.html', '.xml')) else '', row.get('accepted_source', '')))
             break
+    for amendment in manifest.get('amendments', []) if isinstance(manifest, dict) else []:
+        saved = amendment.get('saved_primary', '')
+        if not saved:
+            continue
+        stem = Path(saved).with_suffix('')
+        html_path = folder/stem.with_suffix('.html')
+        xml_path = folder/stem.with_suffix('.xml')
+        text_path = folder/Path(saved)
+        source_path = html_path if html_path.is_file() else xml_path if xml_path.is_file() else text_path
+        if source_path.is_file():
+            raw = source_path.read_text(encoding='utf-8')
+            text = BeautifulSoup(raw, 'html.parser').get_text('\n', strip=True) if source_path.suffix.lower() == '.html' else raw
+            docs.append(Document(source_path.relative_to(folder).as_posix(), amendment.get('form', ''),
+                amendment.get('accessionNumber', ''), amendment.get('filingDate', ''), str(company['cik']),
+                text, raw if source_path.suffix.lower() in {'.html', '.xml'} else '',
+                amendment.get('accepted_source', '')))
     if not docs:
         raise ValueError('Saved run has no locally saved filings')
+    # Older runs saved the complete Company Facts response beside facts.json
+    # even when their compact worksheet_inputs allowlist was narrower. Read
+    # that frozen response in memory; never fetch it or rewrite the saved run.
+    companyfacts_path = folder/'companyfacts.json'
+    if companyfacts_path.is_file():
+        from equity_desk import worksheet_input_records
+        raw_companyfacts = json.loads(companyfacts_path.read_text(encoding='utf-8-sig'))
+        facts['_worksheet_input_records'] = worksheet_input_records(raw_companyfacts, company)
+        facts['_worksheet_input_source'] = 'companyfacts.json'
+    else:
+        # Some completed runs retain the compact, accession-level projection
+        # in facts.json but not the original Company Facts response. Reuse it
+        # only as a candidate index; each selected value must still reconcile
+        # against its exact saved filing's inline XBRL below and in the
+        # independent worksheet verifier. Bind the issuer from the saved run
+        # identity in memory, never by ticker or an external lookup.
+        records = facts.get('worksheet_inputs')
+        if isinstance(records, list):
+            cik = str(company['cik']).zfill(10)
+            facts['_worksheet_input_records'] = [
+                {**row, 'issuer_cik': str(row.get('issuer_cik') or cik)}
+                for row in records if isinstance(row, dict)
+                and row.get('accn') and row.get('form') and row.get('filed')
+            ]
+            facts['_worksheet_input_source'] = 'facts.json'
     return folder, company, facts, docs
 
 
@@ -277,7 +339,8 @@ def collect_registry_sources(entry, client, source_dir, as_of):
 
 def source_fact(doc, section, quote, value, distribution=None, start='', end='', unit=''):
     return Fact(value, f'{doc.form} {doc.accession} {doc.filename}', section, end or doc.filed or UNKNOWN,
-                classification(section, start, end, distribution), quote, unit, start)
+                classification(section, start, end, distribution), quote, unit, start,
+                accession=doc.accession, form=doc.form, filing_date=doc.filed, issuer_cik=doc.cik)
 
 
 def extract_financials(docs, cik, distribution, as_of):
@@ -293,6 +356,10 @@ def extract_financials(docs, cik, distribution, as_of):
         for node in tags('nonfraction'):
             key = next((k for k, names in TAGS.items() if node.get('name') in names), None)
             if key is None:
+                continue
+            if key != 'shares_outstanding' and doc.form not in {'10-K', '10-K/A'}:
+                continue
+            if key == 'shares_outstanding' and doc.form not in {'10-K', '10-K/A', '10-Q', '10-Q/A'}:
                 continue
             context, unit = contexts.get(node.get('contextref')), units.get(node.get('unitref'))
             if context is None or unit is None or tags('segment', context):
@@ -348,22 +415,33 @@ def extract_financials(docs, cik, distribution, as_of):
             candidates[key].append(fact)
     result = {}
     # Choose one annual period/currency/classification for all cash-flow inputs.
-    periods = {(f.date, f.start, f.unit, f.classification) for key in ('after_tax_earnings', 'depreciation', 'capital_spending') for f in candidates[key]}
+    period_key = lambda fact: (fact.date, fact.start, fact.unit, fact.classification,
+                               fact.accession, fact.form, fact.filing_date, fact.issuer_cik)
+    periods = {period_key(f) for key in ('after_tax_earnings', 'depreciation', 'capital_spending') for f in candidates[key]}
     if periods:
-        anchor = max(periods, key=lambda p: (all(any((f.date, f.start, f.unit, f.classification) == p for f in candidates[k])
-                         for k in ('after_tax_earnings', 'depreciation', 'capital_spending')), p[0]))
+        anchor = max(periods, key=lambda p: (all(any(period_key(f) == p for f in candidates[k])
+                         for k in ('after_tax_earnings', 'depreciation', 'capital_spending')),
+                         p[0], p[6]))
+        same_filing_day = [p for p in periods if p[:4] == anchor[:4] and p[6] == anchor[6]]
+        ambiguous_filing = len({(p[4], p[5]) for p in same_filing_day}) > 1
         for key in ('after_tax_earnings', 'depreciation', 'capital_spending'):
-            rows = [f for f in candidates[key] if (f.date, f.start, f.unit, f.classification) == anchor]
+            rows = [f for f in candidates[key] if period_key(f) == anchor]
             values = {f.value for f in rows}
-            result[key] = max(rows, key=lambda f: f.filing) if len(values) == 1 else Fact()
+            result[key] = (Fact(reason='Multiple saved accessions report the same annual period on the same filing date')
+                           if ambiguous_filing else max(rows, key=lambda f: f.filing) if rows and len(values) == 1 else Fact(
+                               reason='Conflicting inline XBRL values for the exact filing and annual period'))
     for key in TAGS:
         if key == 'shares_outstanding':
             rows = candidates[key]
             if rows:
                 latest = max(f.date for f in rows)
                 rows = [f for f in rows if f.date == latest]
-                if len({f.value for f in rows}) == 1:
+                latest_filed = max(f.filing_date for f in rows)
+                rows = [f for f in rows if f.filing_date == latest_filed]
+                if len({f.value for f in rows}) == 1 and len({(f.accession, f.form) for f in rows}) == 1:
                     result[key] = rows[0]
+                else:
+                    result[key] = Fact(reason='Conflicting point-in-time share facts at the latest saved date')
         result.setdefault(key, Fact())
     return result
 
@@ -396,9 +474,274 @@ def financing_cash_destination(sentence):
     return bool((financing and use) or separation_transfer)
 
 
-def worksheet_facts(docs, entry, company, as_of):
+def inline_company_fact(doc, row, cik, index=None):
+    """Bind one normalized Company Facts row to its exact saved inline fact.
+
+    This deliberately requires an accession-matched local filing, the issuer's
+    nondimensional context, exact period and unit, and a display value/scale
+    that reconciles to the Company Facts base-unit value.
+    """
+    if (str(doc.cik).lstrip('0') != str(cik).lstrip('0') or
+        str(row.get('issuer_cik', '')).lstrip('0') != str(cik).lstrip('0') or
+        row.get('accn') != doc.accession or row.get('form') != doc.form or row.get('filed') != doc.filed or
+        not doc.raw):
+        return None
+    try:
+        expected = number(row['val'])
+        start = row.get('start') or ''
+        end = row['end']
+    except (KeyError, ValueError, TypeError, InvalidOperation):
+        return None
+    if index is None:
+        soup = BeautifulSoup(doc.raw, 'html.parser')
+        def local_tags(name, scope=soup):
+            return scope.find_all(lambda node: node.name and node.name.split(':')[-1].lower() == name)
+        index = {'tags': local_tags, 'contexts': {node.get('id'): node for node in local_tags('context')},
+                 'units': {node.get('id'): node for node in local_tags('unit')},
+                 'facts': local_tags('nonfraction')}
+
+    tags = index['tags']
+    contexts, units = index['contexts'], index['units']
+    reconciled = set()
+    for node in index['facts']:
+        if node.get('name') != row.get('tag'):
+            continue
+        context = contexts.get(node.get('contextref'))
+        unit_node = units.get(node.get('unitref'))
+        if context is None or unit_node is None or tags('segment', context) or tags('scenario', context):
+            continue
+        identifiers = tags('identifier', context)
+        if (len(identifiers) != 1 or identifiers[0].get_text(strip=True).lstrip('0') != str(cik).lstrip('0')):
+            continue
+        starts, ends, instants = tags('startdate', context), tags('enddate', context), tags('instant', context)
+        if start:
+            if (len(starts) != 1 or len(ends) != 1 or instants or
+                starts[0].get_text(strip=True) != start or ends[0].get_text(strip=True) != end):
+                continue
+        elif len(instants) != 1 or starts or ends or instants[0].get_text(strip=True) != end:
+            continue
+        measures = [measure.get_text(strip=True) for measure in tags('measure', unit_node)]
+        has_divide = bool(tags('divide', unit_node))
+        wanted_unit = row.get('unit')
+        if re.fullmatch(r'[A-Z]{3}/shares', str(wanted_unit)):
+            expected_currency = wanted_unit.split('/', 1)[0]
+            numerator = tags('unitnumerator', unit_node)
+            denominator = tags('unitdenominator', unit_node)
+            numerator_measures = tags('measure', numerator[0]) if len(numerator) == 1 else []
+            denominator_measures = tags('measure', denominator[0]) if len(denominator) == 1 else []
+            if (not has_divide or len(numerator_measures) != 1 or len(denominator_measures) != 1 or
+                numerator_measures[0].get_text(strip=True) != 'iso4217:'+expected_currency or
+                denominator_measures[0].get_text(strip=True).split(':')[-1] != 'shares'):
+                continue
+        elif wanted_unit == 'shares':
+            if has_divide or measures != ['xbrli:shares'] and measures != ['shares']:
+                continue
+        elif has_divide or measures != ['iso4217:'+str(wanted_unit)]:
+            continue
+        original_literal = node.get_text('', strip=True)
+        literal = original_literal.replace(',', '').replace(' ', '')
+        if not re.fullmatch(r'\(?[+-]?\d+(?:\.\d+)?\)?', literal):
+            continue
+        raw_value = number(literal.strip('()'))
+        if literal.startswith('(') or node.get('sign') == '-':
+            raw_value = -raw_value
+        scale = node.get('scale')
+        if scale is None or not re.fullmatch(r'[+-]?\d{1,2}', scale):
+            continue
+        if raw_value * (Decimal(10) ** int(scale)) == expected:
+            reconciled.add((original_literal, int(scale)))
+    if len(reconciled) != 1:
+        return None
+    literal, scale = next(iter(reconciled))
+    return {'filing_value': literal, 'filing_scale': scale}
+
+
+def _row_fact(row, doc, key, company, source_file, display, distribution=None):
+    start, end = row.get('start') or '', row['end']
+    fact = source_fact(doc, 'Inline XBRL fact context', f"{row['tag']}: {display['filing_value']}",
+                       number(row['val']), None, start, end, row['unit'])
+    fact.tag = row['tag']
+    fact.source_scale = display['filing_scale']
+    fact.facts_source = True
+    fact.facts_file = source_file
+    fact.filing_value = display['filing_value']
+    fact.accession, fact.form, fact.filing_date = row['accn'], row['form'], row['filed']
+    fact.issuer_cik = str(company['cik']).zfill(10)
+    fact.classification = classification(fact.section, start, end, distribution)
+    return fact
+
+
+def company_fact_worksheet_inputs(docs, company, records, as_of, source_file='companyfacts.json', distribution=None):
+    """Select exact, inline-reconciled saved facts; conflicting aliases fail closed."""
+    fact_docs = {(doc.accession, doc.form, doc.filed): doc for doc in docs if doc.raw}
+    inline_indexes = {}
+    allowed = WORKSHEET_INPUT_TAGS
+    by_group = {}
+    instant_rows = []
+    rejection_reasons = {}
+    def reject(key, reason):
+        rejection_reasons.setdefault(key, reason)
+    for row in records or []:
+        concept = next((key for key, tags in allowed.items() if row.get('tag') in tags), None)
+        if concept is None:
+            continue
+        reporting_currency = str(company.get('currency', ''))
+        expected_units = ({'shares'} if concept in {'shares_outstanding', 'diluted_weighted_average_shares'} else
+                          {reporting_currency+'/shares'} if concept == 'diluted_eps' and
+                          re.fullmatch(r'[A-Z]{3}', reporting_currency) else
+                          {reporting_currency} if re.fullmatch(r'[A-Z]{3}', reporting_currency) else set())
+        if row.get('unit') not in expected_units:
+            reject(concept, 'The saved fact has an incompatible unit for this input definition')
+            continue
+        doc = fact_docs.get((row.get('accn'), row.get('form'), row.get('filed')))
+        if doc is None:
+            reject(concept, 'The saved source accession/form/filing date has no matching local filing document')
+            continue
+        if row.get('issuer_cik', '').lstrip('0') != str(company['cik']).lstrip('0'):
+            reject(concept, 'The saved fact issuer CIK differs from the run company')
+            continue
+        try:
+            if date.fromisoformat(row['filed']) > as_of or date.fromisoformat(row['end']) > as_of:
+                reject(concept, 'The saved fact is dated after the worksheet as-of date')
+                continue
+            start = row.get('start') or ''
+            is_shares = concept == 'shares_outstanding'
+            if is_shares:
+                if start:
+                    reject(concept, 'Point-in-time shares require an instant context, not a duration')
+                    continue
+            elif not start or not 330 <= (date.fromisoformat(row['end'])-date.fromisoformat(start)).days <= 380:
+                reject(concept, 'The saved fact lacks a complete annual duration context')
+                continue
+            if int(row.get('scale', 0)) != 0:
+                reject(concept, 'Company Facts input must be normalized to base units')
+                continue
+            source_amount = number(row['val'])
+            if concept in {'depreciation', 'depreciation_and_amortization', 'capital_spending',
+                           'productive_asset_spending'} and source_amount < 0:
+                reject(concept, 'Signed negative spending/depreciation is not safely comparable to the worksheet formula')
+                continue  # Do not invert a signed cash-flow value into positive spending.
+            if concept in {'shares_outstanding', 'diluted_weighted_average_shares'} and source_amount <= 0:
+                reject(concept, 'Share-count input must be positive')
+                continue
+            if id(doc) not in inline_indexes:
+                soup = BeautifulSoup(doc.raw, 'html.parser')
+                def local_tags(name, scope=soup):
+                    return scope.find_all(lambda node: node.name and node.name.split(':')[-1].lower() == name)
+                inline_indexes[id(doc)] = {
+                    'tags': local_tags,
+                    'contexts': {node.get('id'): node for node in local_tags('context')},
+                    'units': {node.get('id'): node for node in local_tags('unit')},
+                    'facts': local_tags('nonfraction'),
+                }
+            display = inline_company_fact(doc, row, company['cik'], inline_indexes[id(doc)])
+            if display is None:
+                reject(concept, 'Saved Company Facts value does not reconcile to a same-filing consolidated inline XBRL fact')
+                continue
+            fact = _row_fact(row, doc, concept, company, source_file, display, distribution)
+        except (ValueError, TypeError, KeyError, ArithmeticError, InvalidOperation):
+            continue
+        if is_shares:
+            instant_rows.append((row, fact))
+        else:
+            # Duration inputs with different dimensional units still belong
+            # to one same-filing/year group; normalize only the grouping key,
+            # never the recorded unit printed beside the fact.
+            group_currency = (reporting_currency if row['unit'] == 'shares' or
+                              re.fullmatch(r'[A-Z]{3}/shares', row['unit']) else row['unit'])
+            group = (row['accn'], row['form'], row['filed'], start, row['end'], group_currency)
+            by_group.setdefault(group, {}).setdefault(concept, []).append((row, fact))
+
+    tag_order = {key: {tag: index for index, tag in enumerate(tags)} for key, tags in allowed.items()}
+
+    def one(group_rows, key, required=False):
+        rows = group_rows.get(key, [])
+        if not rows:
+            return Fact(reason=rejection_reasons.get(key,
+                'No eligible accepted-tag fact exists for the exact filing and reporting period'))
+        by_tag = {}
+        for row, fact in rows:
+            by_tag.setdefault(row['tag'], []).append((row, fact))
+        chosen = []
+        for tag, candidates in by_tag.items():
+            values = {number(row['val']) for row, _ in candidates}
+            if len(values) != 1:
+                return Fact(reason=f'Conflicting values for accepted XBRL alias {tag}')
+            chosen.append(min(candidates, key=lambda pair: (pair[0].get('accn', ''), str(pair[0]['val'])))[1])
+        if len({number(f.value) for f in chosen}) != 1:
+            return Fact(reason='Conflicting accepted XBRL aliases for the same issuer, filing and period')
+        selected = min(chosen, key=lambda fact: tag_order[key].get(fact.tag, 999))
+        if key == 'capital_spending':
+            selected.definition = 'PP&E purchases only'
+        elif key == 'productive_asset_spending':
+            selected.definition = 'broader productive-asset purchases; not PP&E-only'
+        return selected
+
+    for identity, group_rows in by_group.items():
+        # Validate every candidate group independently. Selection below is
+        # based on the latest saved reporting period/filing, not on which
+        # filing happens to contain the most complete subset of metrics.
+        one(group_rows, 'after_tax_earnings', required=True)
+        one(group_rows, 'depreciation', required=True)
+
+    result = {key: Fact(reason='No exact-period, accession-matched consolidated fact is available')
+              for key in WORKSHEET_INPUT_TAGS}
+    result['ppe_capital_spending'] = Fact(reason='No exact-period PP&E-only purchase fact is available')
+    if by_group:
+        latest_end = max(identity[4] for identity in by_group)
+        latest_filed = max(identity[2] for identity in by_group if identity[4] == latest_end)
+        latest = [identity for identity in by_group if identity[4] == latest_end and identity[2] == latest_filed]
+        identities = {(identity[0], identity[1]) for identity in latest}
+        if len(identities) != 1:
+            reason = 'Multiple accessions/forms report the latest annual period on the same filing date'
+            for key in ('after_tax_earnings', 'depreciation', 'capital_spending', 'productive_asset_spending',
+                        'diluted_eps', 'diluted_weighted_average_shares', 'cash_from_operations',
+                        'cash_from_continuing_operations', 'depreciation_and_amortization'):
+                result[key] = Fact(reason=reason)
+        else:
+            selected = latest[0]
+            group_rows = by_group[selected]
+            earnings = one(group_rows, 'after_tax_earnings', True)
+            depreciation = one(group_rows, 'depreciation', True)
+            ppe = one(group_rows, 'capital_spending')
+            productive = one(group_rows, 'productive_asset_spending')
+            if earnings.known and depreciation.known and not ppe.known and productive.known:
+                capital = productive
+                capital.definition = 'broader productive-asset purchases; not PP&E-only'
+            elif ppe.known:
+                capital = ppe
+                capital.definition = 'PP&E purchases only'
+            elif 'Conflicting' in ppe.reason:
+                capital = ppe
+            else:
+                capital = Fact(reason='No same-filing PP&E or productive-asset purchase fact is available')
+            result.update(after_tax_earnings=earnings, depreciation=depreciation, capital_spending=capital,
+                          productive_asset_spending=productive, ppe_capital_spending=ppe)
+            for key in ('diluted_eps', 'diluted_weighted_average_shares', 'cash_from_operations',
+                        'cash_from_continuing_operations', 'depreciation_and_amortization'):
+                result[key] = one(group_rows, key)
+
+    if instant_rows:
+        latest_end = max(row['end'] for row, _ in instant_rows)
+        latest = [(row, fact) for row, fact in instant_rows if row['end'] == latest_end]
+        latest_filed = max(row['filed'] for row, _ in latest)
+        latest = [(row, fact) for row, fact in latest if row['filed'] == latest_filed]
+        by_accession = {(row['accn'], row['form']) for row, _ in latest}
+        values = {number(row['val']) for row, _ in latest}
+        if len(by_accession) == 1 and len(values) == 1:
+            result['shares_outstanding'] = min((fact for _, fact in latest),
+                key=lambda fact: tag_order['shares_outstanding'].get(fact.tag, 999))
+        else:
+            result['shares_outstanding'] = Fact(reason='Conflicting point-in-time share facts at the latest saved date')
+    return result
+
+
+def worksheet_facts(docs, entry, company, as_of, saved_inputs=None, source_file='companyfacts.json'):
     facts = {k: Fact(NA if entry is None else UNKNOWN) for k in SPIN_FIELDS}
     facts.update({k: Fact() for k in OTHER_FIELDS})
+    facts.update({key: Fact(reason='No exact-period, accession-matched consolidated fact is available')
+                  for key in WORKSHEET_INPUT_TAGS})
+    facts['ppe_capital_spending'] = Fact(reason='No exact-period PP&E-only purchase fact is available')
     limitations = []
     for key in ('parent', 'distribution_ratio', 'record_date', 'distribution_date'):
         if entry is None:
@@ -463,6 +806,8 @@ def worksheet_facts(docs, entry, company, as_of):
         elif facts[key].value == UNKNOWN and checked.get(key) and not facts[key].quote:
             facts[key].quote = 'looked in ['+'; '.join(sorted(checked[key]))+'], found none'
     facts.update(extract_financials(docs, company['cik'], distribution, as_of))
+    if saved_inputs is not None:
+        facts.update(company_fact_worksheet_inputs(docs, company, saved_inputs, as_of, source_file, distribution))
     if entry is not None:
         if distribution:
             days = entry.get('_window_days')
@@ -520,7 +865,10 @@ def compute_values(facts, rules, price):
               'mid_per_share': NC, 'comparison': NC, 'view': NC, 'conviction': 'LOW',
               'low_rate': rules.low_rate, 'mid_rate': rules.mid_rate, 'arithmetic': NC,
               'statement_basis': UNKNOWN, 'currency': UNKNOWN}
-    if all(f.known for f in inputs) and len({(f.start, f.date, f.unit, f.classification) for f in inputs}) == 1:
+    provenance = lambda fact: (fact.start, fact.date, fact.unit, fact.classification,
+                               fact.accession, fact.form, fact.filing_date, fact.issuer_cik)
+    if (all(f.known for f in inputs) and len({provenance(f) for f in inputs}) == 1 and
+        all(f.accession and f.form and f.filing_date and f.issuer_cik for f in inputs)):
         earnings, depreciation, capex = [number(f.value) for f in inputs]
         result['statement_basis'], result['currency'] = inputs[0].classification, inputs[0].unit
         result['owner_cash_flow'] = earnings+depreciation-capex
@@ -807,7 +1155,20 @@ def render(rules, ticker, stamp, facts, values, judgment, liquid, limitations, m
                       'Valuation method: Owner cash flow / required return',
                       f'Low case required return: {rules.low_rate*100}%',
                       f'Mid case required return: {rules.mid_rate*100}%']
-            lines += [facts[key].line(key) for key in TAGS]
+            # Point-in-time shares have a distinct instant XBRL context and
+            # must use the verifier's explicit instant-fact label below.
+            # Emitting the generic TAGS label here creates a duplicate claim
+            # with a label that the independent verifier correctly rejects.
+            lines += [facts[key].line(key) for key in TAGS if key != 'shares_outstanding']
+            lines += ['Additional SEC valuation inputs (not substitutions in the owner-cash-flow formula):',
+                      facts['diluted_eps'].line('diluted EPS'),
+                      facts['diluted_weighted_average_shares'].line('diluted weighted-average shares'),
+                      facts['shares_outstanding'].line('point-in-time shares outstanding'),
+                      facts['cash_from_operations'].line('operating cash flow'),
+                      facts['cash_from_continuing_operations'].line('continuing-operations operating cash flow'),
+                      facts['depreciation_and_amortization'].line('depreciation and amortization'),
+                      facts['ppe_capital_spending'].line('PP&E purchases'),
+                      facts['productive_asset_spending'].line('productive-asset purchases')]
             lines += [f'Value-range source basis: {values["statement_basis"]}; currency {values["currency"]}',
                       f'Owner cash flow arithmetic: {values["arithmetic"]}',
                       f'Low case: owner cash flow {values["owner_cash_flow"]} / {rules.low_rate} = {values["low_total"]}',
@@ -830,8 +1191,11 @@ def render(rules, ticker, stamp, facts, values, judgment, liquid, limitations, m
 
 
 def run_worksheet(folder, registry, rules_path, persona_path, judge, sec_client=None,
-                  reader=None, volume_reader=None, as_of=None, now=None, currency_reader=None):
+                  reader=None, volume_reader=None, as_of=None, now=None, currency_reader=None,
+                  selected_price=None):
     """Injected I/O permits the complete worksheet to be tested without a live call."""
+    if (Path(folder)/'review_required_manifest.json').exists() or (Path(folder)/'review_required_report.md').exists():
+        raise ValueError('REVIEW_REQUIRED draft cannot receive worksheet approval.')
     folder, company, saved_facts, docs = load_saved_run(folder)
     rules = Rules.read(rules_path)
     persona = Path(persona_path).read_text(encoding='utf-8')
@@ -849,24 +1213,12 @@ def run_worksheet(folder, registry, rules_path, persona_path, judge, sec_client=
         sources.mkdir(parents=True, exist_ok=False)
         extra, limitations = collect_registry_sources(entry, sec_client, sources, as_of)
         docs += extra
-    facts, gaps = worksheet_facts(docs, entry, company, as_of)
-    def saved_records(value):
-        if isinstance(value, dict):
-            if 'tag' in value and 'val' in value:
-                yield value
-            for item in value.values():
-                yield from saved_records(item)
-        elif isinstance(value, list):
-            for item in value:
-                yield from saved_records(item)
-    records = list(saved_records(saved_facts))
-    for key in TAGS:
-        fact = facts[key]
-        if fact.known and fact.tag:
-            matches = [row for row in records if row.get('tag') == fact.tag and
-                       row.get('start', '') == fact.start and row.get('end') == fact.date and
-                       row.get('unit') == fact.unit and row.get('scale', 0) == 0]
-            fact.facts_source = bool(matches) and all(number(row['val']) == number(fact.value) for row in matches)
+    records = saved_facts.get('_worksheet_input_records')
+    facts, gaps = worksheet_facts(docs, entry, company, as_of, records,
+                                  saved_facts.get('_worksheet_input_source', 'facts.json'))
+    # Retain separate evidence rows for PP&E-only and broader productive
+    # spending; the latter never masquerades as PP&E CapEx.
+    facts.setdefault('ppe_capital_spending', Fact(reason='No exact-period PP&E-only purchase fact is available'))
     limitations += gaps
     dist = facts['distribution_date']
     distribution = str(dist.value) if dist.known else None
@@ -881,11 +1233,31 @@ def run_worksheet(folder, registry, rules_path, persona_path, judge, sec_client=
     if isinstance(rows, list):
         rows = sorted((row for row in rows if (start or as_of.isoformat()) <= row['date'] <= as_of.isoformat()), key=lambda row: row['date'])
     price = rows[-1] if isinstance(rows, list) and rows else closes_reader.NOT_AVAILABLE
+    if selected_price is not None:
+        if selected_price.get('status') == 'available':
+            price = {'close': selected_price['price'], 'currency': selected_price['currency'],
+                     'instrument': selected_price['instrument'], 'date': selected_price['date'],
+                     'source': selected_price['source'], 'field': selected_price['field'],
+                     'adjustment': selected_price['adjustment'],
+                     'market_price_sha256': selected_price['record_sha256']}
+        else:
+            price = closes_reader.NOT_AVAILABLE
     if isinstance(price, dict):
         price = dict(price)
         if not price.get('currency'):
             price['currency'] = (currency_reader or closes_reader.instrument_currency)(company['ticker'])
-    facts['price'] = Fact(price['close'], 'CLOSES_FILE '+price.get('instrument', UNKNOWN), 'Instrument / Date / Price Close', price['date'],
+    price_source = price.get('source', 'CLOSES_FILE') if isinstance(price, dict) else None
+    price_filing = ('LSEG Workspace' if price_source == 'LSEG Workspace Historical Pricing' else
+                    'CLOSES_FILE '+price.get('instrument', UNKNOWN) if isinstance(price, dict) else UNKNOWN)
+    price_section = (f"Instrument {price.get('instrument')}; field {price.get('field')}; "
+                     f"adjustment {price.get('adjustment')}; market_price.json SHA256 {price.get('market_price_sha256')}; "
+                     f"SEC filing accession {selected_price.get('accession')}; accepted {selected_price.get('accepted_time')}"
+                     if isinstance(price, dict) and price_source == 'LSEG Workspace Historical Pricing' else
+                     f"Instrument / Date / Price Close; market_price.json SHA256 {price.get('market_price_sha256')}; "
+                     f"SEC filing accession {selected_price.get('accession')}; accepted {selected_price.get('accepted_time')}"
+                     if isinstance(price, dict) and price.get('market_price_sha256') else
+                     'Instrument / Date / Price Close')
+    facts['price'] = Fact(price['close'], price_filing, price_section, price['date'],
                           'reported after the spin' if distribution and price['date'] > distribution else 'historical',
                           unit=price['currency']) if isinstance(price, dict) else Fact()
     first = rows[0] if distribution and isinstance(rows, list) and rows else None

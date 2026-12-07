@@ -41,6 +41,16 @@ FILING_HEADING = re.compile(
     r"(?:consolidated\s+)?(?:statements?\s+of\b|balance\s+sheets?\b|income\s+statements?\b))", re.I)
 REPORT_HEADING = re.compile(r"^(#{1,6})\s")
 
+# Preserve historical task bytes for saved personas/replay. New instructions
+# explicitly opt into target-specific evaluation without changing batch limits.
+CLASSIFIED_TASK = TASK.replace(
+    'Does its cited filing line actually state this number for the asserted period and definition?',
+    'Does the cited evidence support this target with its actual kind, meaning, period and definition?'
+).replace(
+    'review that exact numeric span and only the operands used by its expression.',
+    'review the exact target span and its full claim; for calculations, review only the operands used by its expression.'
+)
+
 
 def blocks(lines, filing=False):
     """Complete sections bounded by actual headings, never by character clipping."""
@@ -74,7 +84,8 @@ def plan_batches(checks, sources, report, instructions, schema_factory, normaliz
         context = {"compiled_report": "\n".join(f"L{i+1}: {report_lines[i]}" for i in sorted(report_selected)) if group else (report_lines[0] if report_lines else ""),
                    "saved_filing_texts": source_texts,
                    "saved_facts": merge_facts(unit[3] for unit in group)}
-        task = TASK + json.dumps(batch_checks, ensure_ascii=True)
+        prefix = CLASSIFIED_TASK if 'Semantic target classification v2' in instructions else TASK
+        task = prefix + json.dumps(batch_checks, ensure_ascii=True)
         schema = schema_factory([c["id"] for c in batch_checks])
         return {"ids": [c["id"] for c in batch_checks], "task": task, "context": context, "schema": schema,
                 "input_characters": request_characters(instructions, task, context, schema)}

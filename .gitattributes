@@ -1,0 +1,2 @@
+# Preserve the original bytes/hashes of the explicitly curated review evidence.
+evidence/checkpoint4/NVDA/** -text -ident -filter whitespace=cr-at-eol,-blank-at-eof

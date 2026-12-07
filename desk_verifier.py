@@ -3,6 +3,7 @@
 import ast
 import copy
 import html
+import hashlib
 import json
 import re
 import unicodedata
@@ -10,25 +11,92 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from quoted_calculations import parse_quoted_calculation, correction_text, AMOUNT, DATE
-from semantic_batches import plan_batches
+from semantic_batches import plan_batches, blocks
+from semantic_evidence import EvidenceSelector
 from sourced_claims import check_claim, finish_claim
 from insight_contract import parse_insight
+from claim_validation import mask_source_context_numbers
+from semantic_target_meaning import describe as describe_target, conflicts as target_meaning_conflicts
 
 
 NUMBER = re.compile(r"(?<![\w.])-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:[eE][+-]?\d+)?(?!\w|\.\d)")
 RECORD = re.compile(r"<!-- desk-record (.*?) -->\s*\n(.*?)<!-- /desk-record -->", re.S)
 PROSE = re.compile(r"<!-- desk-prose -->\s*\n(.*?)<!-- /desk-prose -->", re.S)
+PROSE_EVIDENCE = re.compile(r"<!-- desk-prose-evidence (.*?) -->\s*\n<!-- desk-prose -->\s*\n(.*?)<!-- /desk-prose -->", re.S)
 THESIS = re.compile(r"<!-- advisor-thesis -->.*?<!-- /advisor-thesis -->", re.S)
 LEGACY_THESIS = re.compile(r"(?ms)^Thesis:.*?(?=^Deciding number:|^## |\Z)")
 DESK_RECORD_METADATA = re.compile(r"<!-- desk-record .*? -->")
 XBRL = re.compile(r"^(.+?):\s+(-?[\d.,]+(?:[eE][+-]?\d+)?)\s+(\S+)\s+\[([^;]+);\s*([^;]+);\s*(instant|\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2});\s*(.*?)\]$")
 
 
+def prose_evidence_contexts(report, sources):
+    """Bind prose to rendered records, independently checking their saved lines.
+
+    Legacy reports without bindings keep their existing strict numeric fallback.
+    No role artifacts or evidence catalog enter the independent Verifier.
+    """
+    records, duplicates = {}, set()
+    for match in RECORD.finditer(report):
+        try:
+            payload = json.loads(match[1])
+            key, row = payload['id'], payload['record']
+            if key in records:
+                if records[key] != payload:
+                    duplicates.add(key)
+            else:
+                records[key] = payload
+        except (ValueError, KeyError, TypeError):
+            continue  # The normal record verifier reports malformed records.
+    contexts = []
+    for match in PROSE_EVIDENCE.finditer(report):
+        selected = {}
+        try:
+            refs = json.loads(match[1])
+            if not isinstance(refs, list) or any(not isinstance(key, str) for key in refs):
+                raise ValueError('Invalid prose evidence references')
+            for key in refs:
+                if key in duplicates:
+                    raise ValueError('Conflicting rendered evidence')
+                payload = records[key]
+                row = payload['record']
+                if row['kind'] != 'text':
+                    continue
+                filename, line = payload['source']['file'], row['line']
+                lines = sources['saved_filing_texts'].get(filename, '').splitlines()
+                if (type(line) is not int or not 0 < line <= len(lines)
+                        or normalized(row['text']) != normalized(lines[line - 1])):
+                    raise ValueError('Prose evidence differs from its saved source line')
+                selected[key] = row
+        except (ValueError, KeyError, TypeError):
+            selected = {}  # Fail closed: no contextual numeric exemptions.
+        contexts.append((*match.span(2), selected))
+    return contexts
+
+
 class SemanticResponseError(ValueError):
     """Incomplete or invalid model verification must never produce a verified report."""
 
 
-def semantic_response_schema(ids):
+def require_verified_completion(folder):
+    """A reproducible marked report is not necessarily an approved report."""
+    folder = Path(folder)
+    marks = json.loads((folder / 'verification_marks.json').read_text(encoding='utf-8'))
+    semantic = json.loads((folder / 'verifier_semantic_results.json').read_text(encoding='utf-8'))
+    if (not isinstance(marks, list) or not marks
+            or any(not isinstance(row, dict) or row.get('mark') != 'correct' for row in marks)
+            or semantic.get('complete') is not True
+            or not isinstance(semantic.get('checks'), dict)
+            or any(not isinstance(row, dict) or row.get('supported') is not True
+                   for row in semantic['checks'].values())):
+        raise ValueError('Independent verification has unresolved numerical or semantic findings; completed publication is blocked.')
+
+
+def semantic_targets(checks):
+    return {c['id']: c['source_binding']['target']['key'] for c in checks
+            if (c.get('source_binding') or {}).get('target')}
+
+
+def semantic_response_schema(ids, targets=None):
     correction = {"type": ["object", "null"], "properties": {
         name: {"type": "string"} for name in ("file", "line", "value", "period", "definition")},
         "required": ["file", "line", "value", "period", "definition"], "additionalProperties": False}
@@ -36,8 +104,14 @@ def semantic_response_schema(ids):
         "supported": {"type": "boolean"}, "reason": {"type": "string", "minLength": 1},
         "correction": correction}, "required": ["supported", "reason", "correction"],
         "additionalProperties": False}
+    properties = {key: {"$ref": "#/$defs/semantic_check"} for key in ids}
+    for key in ids:
+        if key in (targets or {}):
+            properties[key] = copy.deepcopy(check)
+            properties[key]['properties']['target'] = {'type': 'string', 'enum': [targets[key]]}
+            properties[key]['required'].append('target')
     return {"type": "object", "properties": {"checks": {
-        "type": "object", "properties": {key: {"$ref": "#/$defs/semantic_check"} for key in ids},
+        "type": "object", "properties": properties,
         "required": list(ids), "additionalProperties": False}}, "required": ["checks"],
         "additionalProperties": False, "$defs": {"semantic_check": check}}
 
@@ -65,7 +139,7 @@ def load_semantic_response(content):
     return json.loads(content, object_pairs_hook=unique_object)
 
 
-def validate_semantic_response(answer, expected_ids):
+def validate_semantic_response(answer, expected_ids, targets=None):
     """Validate coverage independently of whether the API enforces its JSON schema."""
     if not isinstance(answer, dict) or set(answer) != {"checks"} or not isinstance(answer["checks"], dict):
         raise SemanticResponseError("Verifier semantic response must contain a checks object keyed by every requested number ID.")
@@ -77,10 +151,16 @@ def validate_semantic_response(answer, expected_ids):
             f"Verifier semantic check coverage mismatch: expected {len(expected)}, received {len(checks)}; "
             f"missing: {', '.join(missing) or 'none'}; unexpected: {', '.join(unexpected) or 'none'}.")
     for key, check in checks.items():
-        if (not isinstance(check, dict) or set(check) != {"supported", "reason", "correction"}
+        fields = {'supported', 'reason', 'correction'}
+        if (targets is not None and key in targets) or (targets is None and isinstance(check, dict) and 'target' in check):
+            fields.add('target')
+        if (not isinstance(check, dict) or set(check) != fields
                 or type(check["supported"]) is not bool or not isinstance(check["reason"], str)
                 or not check["reason"].strip()):
             raise SemanticResponseError(f"Verifier semantic check {key} must contain a boolean supported, a nonempty reason, and a correction.")
+        if 'target' in fields and (not isinstance(check['target'], str)
+                or (targets is not None and check['target'] != targets[key])):
+            raise SemanticResponseError(f'Verifier semantic check {key} has an incorrect target association.')
         correction = check["correction"]
         if correction is not None and (not isinstance(correction, dict)
                 or set(correction) != {"file", "line", "value", "period", "definition"}
@@ -125,8 +205,16 @@ def fact_records(saved):
             add(data, "peer." + data.get("company", {}).get("ticker", filename[:-11]))
     price = saved.get("input_facts.json", {})
     if price.get("price") is not None:
-        records["price"] = {"val": price["price"], "unit": subject.get("currency"),
-                            "source": price.get("source", "CLI --price"), "label": "Share price used for valuation"}
+        records["price"] = {"val": price["price"], "unit": price.get("currency", subject.get("currency")),
+                            "source": price.get("source", "CLI --price"), "label": "Share price used for valuation",
+                            "instrument": price.get("instrument"), "date": price.get("date"),
+                            "observed_at": price.get("observed_at"), "field": price.get("field"),
+                            "adjustment": price.get("adjustment"),
+                            "market_price_sha256": price.get("market_price_sha256"),
+                            "filing_accession": price.get("accession"),
+                            "accepted_at": price.get("accepted"),
+                            "effective_filing_time": price.get("effective_filing_time"),
+                            "supplied_at": price.get("run_time")}
     return records
 
 
@@ -147,6 +235,12 @@ def load_verifier_sources(folder):
         raise ValueError(f"Required Lab 03 input missing: saved filing texts in {folder}")
     facts = {p.name: json.loads(p.read_text(encoding="utf-8")) for p in folder.glob("*facts.json")
              if p.name == "facts.json" or p.name.endswith("_facts.json")}
+    run_path = folder / "run.json"
+    run = json.loads(run_path.read_text(encoding="utf-8")) if run_path.is_file() else {}
+    market_price = None
+    if (folder / "market_price.json").is_file() or run.get("market_price_sha256"):
+        from market_price_provenance import validate_record
+        market_price = validate_record(folder, required=True)
     health_path = folder / "financial_health.json"
     health = None
     if health_path.is_file():
@@ -182,6 +276,8 @@ def load_verifier_sources(folder):
                 scorecard_records[0][1].rstrip("\n") != financial_health.render_section(health).rstrip("\n")):
             raise ValueError("Compiled financial health section differs from its verified SEC inputs.")
     result = {"compiled_report": report, "saved_filing_texts": texts, "saved_facts": facts}
+    if market_price is not None:
+        result["market_price"] = market_price
     if health is not None:
         result["financial_health"] = health
     return result
@@ -246,16 +342,163 @@ def canonical_calculation(key, refs, facts):
     return template.format(*(str(facts[r]["val"]) for r in refs))
 
 
+TARGET_CONTRACT = 'Semantic target contract v1'
+
+
+def context_spans(statement, source):
+    """Classify documented context, never erase or approve its meaning."""
+    def lexical(text):
+        text = re.sub('[\u2010\u2011\u2012\u2013\u2014\u2212]', '-', text)
+        return re.sub(r'\s+', ' ', unicodedata.normalize('NFKC', text)).casefold()
+    masked = mask_source_context_numbers(statement, {'cited': {'kind': 'text', 'text': source}})
+    candidates = []
+    period = r'\b(?:(?:first|second|third|fourth) quarter (?:of )?)?(?:fiscal(?: year)?\s+|FY\s*)\d{4}\b'
+    for match in re.finditer(period, statement, re.I):
+        candidates.append(('reporting_period', match,
+                           not masked[match.start():match.end()].strip()))
+    # Dates and identifiers are reviewed as context claims, not amounts. Only
+    # exact source-supported labels get this classification; no digit stripping.
+    patterns = (
+        ('date', r'\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2},?\s+\d{4}\b'),
+        ('identifier', r'\b(?:[A-Z]{1,10}[-\u2010\u2011][A-Z0-9]*\d[A-Z0-9]*|[A-Z]{1,10}\d[A-Z0-9]*|Unit\s+\d+)\b'),
+        ('nonfinancial_quantity', r'\b\d+\s+(?:segments|products|offices)\b'),
+    )
+    for kind, pattern in patterns:
+        for match in re.finditer(pattern, statement):
+            label = lexical(match.group())
+            if re.match(r'(?:USD|EUR|GBP|CAD|AUD|JPY)(?:[-\s]|\d)', match.group()):
+                continue
+            if kind == 'identifier' and re.fullmatch(r'FY\d{4}', match.group()):
+                continue  # Typed fiscal periods use the stricter period matcher.
+            supported = bool(re.search(r'(?<!\w)' + re.escape(label) + r'(?!\w)', lexical(source)))
+            candidates.append((kind, match, supported))
+    return [{'kind': kind, 'text': match.group(), 'start': match.start(), 'end': match.end(), 'supported': supported}
+            for kind, match, supported in candidates]
+
+
+def numeric_target_kind(statement, match):
+    """Describe a numeric span without certifying its value or source meaning.
+
+    Unknown numbers remain independently reviewed; lexical classification never
+    exempts a claim from source, period, unit or semantic checks.
+    """
+    before, after = statement[:match.start()], statement[match.end():]
+    heading = re.match(r'^\s*(?:ITEM|PART|NOTE|SECTION)\s+\d+[A-Za-z]?\b', statement, re.I)
+    if heading and match.end() <= heading.end():
+        return 'document_heading'
+    if re.search(r'\.\s*\($', before) and re.fullmatch(r'\)\s*', after):
+        return 'footnote_marker'
+    # Explicit amounts/rates take precedence over operational vocabulary.
+    if (re.search(r'(?:[$€£]|\b(?:USD|EUR|GBP|CAD|AUD|JPY))\s*$', before)
+            or re.match(r'\s*(?:%|percent\b|(?:thousand|million|billion|trillion)s?\b|[xX]\b)', after)):
+        return 'financial_number'
+    if (re.search(r'\btop\s*$', before, re.I)
+            or re.match(r'\s+top\s+\d+\s+commitments?\b', after, re.I)
+            or re.match(r'\s+(?:(?:[A-Z][\w-]*)\s+){0,3}(?:customers?|commitments?|biopharmas?|employees?|sites?|trials?)\b', after)):
+        return 'operational_count'
+    # Financial labels are local to the target's clause, not another sentence.
+    clause = re.split(r'[.;!?\n]', before)[-1]
+    if re.search(r'\b(?:revenues?|sales|income|profit|earnings|EPS|margin|growth|ratio|debt|cash|assets?|liabilities|equity|yield|price|costs?|expenses?)\b', clause, re.I):
+        return 'financial_number'
+    return 'source_number'
+
+
 class Verifier:
     def __init__(self, client):
         self.client = client
         self.checks = []
+        self.precise_targets = True
+        self.meaning_metadata = True
 
     def add(self, original, mark, reason, correction="", source="", **extra):
         row = {"id": f"number_{len(self.checks) + 1}", "original": str(original), "mark": mark,
                "reason": reason, "correction": str(correction), "source": source, **extra}
         self.checks.append(row)
         return row
+
+    def target_checks(self, statement, source_context, valid, *, file, quote,
+                      source, period, definition, binding=None, quoted_input=None):
+        contexts = context_spans(statement, source_context)
+        numbers = [m for m in NUMBER.finditer(statement)
+                   if not any(c['start'] <= m.start() and m.end() <= c['end'] for c in contexts)]
+        result = []
+        for match in numbers or [None]:
+            value = match.group() if match else 'Source-bound claim context'
+            kind = numeric_target_kind(statement, match) if match else 'context_claim'
+            start, end = match.span() if match else (0, len(statement))
+            passed = valid(match) if callable(valid) else valid
+            passed = bool(passed) and all(c['supported'] for c in contexts)
+            if self.meaning_metadata and match and quoted_input is not None:
+                passed = passed and not target_meaning_conflicts(statement, match, quote, NUMBER)
+            row = self.add(value, 'correct' if passed else 'unsupported',
+                'Source binding checked; independent semantic support pending.' if passed else
+                'Cited source identity or financial literal is unsupported.',
+                source=source, file=file, quote=quote, period=period,
+                definition=definition,
+                source_binding=copy.deepcopy(binding or {}), semantic=True)
+            if quoted_input is not None:
+                row['quoted_input'] = quoted_input
+                row['source_binding']['statement'] = statement
+            row['source_binding']['target'] = {
+                'key': f"{row['id']}:{kind}:{start}:{end}:{value}",
+                'kind': kind, 'text': match.group() if match else statement,
+                'start': start, 'end': end,
+                'offset_basis': 'statement' if quoted_input is not None else 'quote', 'context': contexts}
+            if self.meaning_metadata and match:
+                meaning = describe_target(statement, match)
+                if meaning is not None:
+                    meaning['offset_basis'] = row['source_binding']['target']['offset_basis']
+                    row['source_binding']['target']['meaning'] = meaning
+            result.append(row)
+        return result
+
+    def check_insight_paraphrase(self, insight, paragraph, actual, sources):
+        """Bind to the cited saved line, not to invented quote text.
+
+        A matching literal is provisional. The same independent semantic batch
+        must still accept the full claim's meaning, period, units and definition.
+        """
+        filename, line = insight['file'], int(insight['line'])
+        literals = list(NUMBER.finditer(insight['claim']))
+        source_numbers = {decimal(m.group()) for m in NUMBER.finditer(actual)}
+        masked_claim = insight['claim']
+        if actual.strip():
+            # A documented fiscal-year label may live in the table header.
+            # Use the same bounded context selector as the semantic batch;
+            # never borrow dates or units from another table/section.
+            lines = sources['saved_filing_texts'][filename].splitlines()
+            selector = EvidenceSelector(sources, '', {filename: blocks(lines, filing=True)},
+                                        normalized, SemanticResponseError)
+            indexes = selector.source_context({'id': 'Insight source context'}, filename, {line - 1})
+            context = '\n'.join(lines[i] for i in sorted(indexes))
+            masked_claim = mask_source_context_numbers(insight['claim'], {'cited': {'kind': 'text', 'text': context}})
+        if self.precise_targets:
+            return self.target_checks(insight['claim'], context if actual.strip() else '',
+                lambda match: bool(actual.strip()) and (match is None or decimal(match.group()) in source_numbers),
+                file=filename, quote=actual, quoted_input=paragraph,
+                source=f"{filename}, line {line}: {actual or '[cited line missing]'}",
+                period='Period asserted in the Insight and its cited source context',
+                definition='Full Insight claim, preserving subject, causality and qualifications: ' + insight['claim'],
+                binding={'insight': {'file': filename, 'line': line}, **(
+                    {'quotation':{'file':filename,'line':line,
+                                  'sha256':hashlib.sha256(actual.encode('utf-8')).hexdigest()}}
+                    if self.meaning_metadata and actual else {})})
+        checks = []
+        for literal in literals or [None]:
+            value = literal.group() if literal else 'Insight claim'
+            contextual = literal is not None and not masked_claim[literal.start():literal.end()].strip()
+            valid = bool(actual.strip()) and (literal is None or contextual or decimal(value) in source_numbers)
+            check = self.add(value, 'correct' if valid else 'unsupported',
+                'Cited source line and numeric literal validated; independent semantic support pending.' if valid else
+                'Cited source line is missing or does not contain this Insight numeric literal.',
+                source=f"{filename}, line {line}: {actual or '[cited line missing]'}",
+                file=filename, quote=actual, quoted_input=paragraph,
+                period='Period asserted in the Insight and its cited source context',
+                definition='Full paraphrased Insight claim (including any causal interpretation): ' + insight['claim'],
+                source_binding={'insight': {'file': filename, 'line': line}},
+                semantic=True, insight=True)
+            checks.append(check)
+        return checks
 
     def check_quoted_calculation(self, line, sources):
         calculation = parse_quoted_calculation(line)
@@ -417,6 +660,21 @@ class Verifier:
             displayed = "\n".join(line[2:] for line in visible.splitlines() if line.startswith("> "))
             text = sources["saved_filing_texts"].get(filename, "")
             exists = bool(quote) and normalized(quote) in normalized(text) and normalized(displayed) == normalized(quote)
+            quotation = {}
+            if self.meaning_metadata:
+                lines = text.splitlines()
+                selected = row.get('line')
+                if selected is not None:
+                    if (type(selected) is not int or not 0 < selected <= len(lines)
+                            or normalized(lines[selected-1]) != normalized(quote)):
+                        exists = False
+                        selected = None
+                else:
+                    matches = [n for n,line in enumerate(lines,1) if line == quote]
+                    selected = matches[0] if len(matches) == 1 else None
+                if selected is not None:
+                    quotation = {'quotation':{'file':filename,'line':selected,
+                                 'sha256':hashlib.sha256(lines[selected-1].encode('utf-8')).hexdigest()}}
             # A changed numeric literal can invalidate a quotation while leaving
             # one identifiable source line. Give that real line to the semantic
             # check so it can correct the claim rather than merely reject it.
@@ -424,6 +682,17 @@ class Verifier:
             candidates = list(dict.fromkeys(line for line in text.splitlines()
                               if skeleton and normalized(NUMBER.sub("", line)) == skeleton))
             candidate = candidates[0] if not exists and len(candidates) == 1 else None
+            if self.precise_targets and (NUMBER.search(displayed or quote)
+                    or context_spans(displayed or quote, quote if exists else candidate or '')):
+                checks = self.target_checks(displayed or quote, quote if exists else candidate or '', exists,
+                    file=filename, quote=displayed or quote,
+                    source=f'{filename}: {quote}',
+                    period='Period and definition asserted in this source-bound statement',
+                    definition='Verify the specified target in its complete statement and cited source context.',
+                    binding=quotation)
+                if candidate:
+                    for check in checks:check['candidate_quote'] = candidate
+                return visible, checks
             checks = []
             for match in NUMBER.finditer(displayed or quote):
                 check = self.add(match.group(), "correct" if exists else "unsupported",
@@ -440,8 +709,23 @@ class Verifier:
         if kind == "user_input":
             canonical = saved.get("price")
             valid = canonical and decimal(canonical["val"]) == decimal(row["val"])
+            if canonical and row.get("price_source") in ("LSEG Workspace Historical Pricing", "CLOSES_FILE"):
+                valid = valid and all(row.get(key) == canonical.get(source_key)
+                                      for key, source_key in (("price_source", "source"),
+                                                              ("unit", "unit"),
+                                                              ("instrument", "instrument"),
+                                                              ("date", "date"),
+                                                              ("observed_at", "observed_at"),
+                                                              ("field", "field"),
+                                                              ("adjustment", "adjustment"),
+                                                              ("market_price_sha256", "market_price_sha256"),
+                                                              ("filing_accession", "filing_accession"),
+                                                              ("accepted_at", "accepted_at"),
+                                                              ("effective_filing_time", "effective_filing_time")))
+            elif canonical and canonical.get("market_price_sha256"):
+                valid = False
             check = self.add(row.get("val"), "correct" if valid else "unsupported",
-                             "Market price compared with the saved valuation input.",
+                             "Market price and saved source/timing provenance compared with the frozen valuation input.",
                              canonical["val"] if canonical else "", "input_facts.json: " + (canonical.get("source", "price") if canonical else "price"))
             return self.replacement(check, visible)
         if kind == "calculation" and row.get("value") is not None:
@@ -509,8 +793,17 @@ class Verifier:
         print("Verifier: code checks", flush=True)
         output = Path(output)
         self.checks = []
+        if instructions is None:
+            instructions = (Path(__file__).resolve().parent / 'roles/verifier.txt').read_text(encoding='utf-8')
+        # Historical replay uses its saved persona and exact legacy requests.
+        self.precise_targets = TARGET_CONTRACT in instructions
+        self.meaning_metadata = 'Semantic target meaning v3' in instructions
+        from qualitative_review import QualitativeReviewError, REVIEW_UNRESOLVED_MARKER
+        original = sources['compiled_report']
+        if (REVIEW_UNRESOLVED_MARKER in original or 'Submitted recommendation (NOT APPROVED):' in original
+                or re.search(r'^Qualitative review: (?:UNAPPROVED|INCOMPLETE)$', original, re.M)):
+            raise QualitativeReviewError('Unapproved or incomplete qualitative draft cannot be published by the Verifier.')
         write_json(output / "verifier_input.json", sources)
-        original = sources["compiled_report"]
         report = THESIS.sub("[Investment Advisor thesis skipped by Verifier]", original)
         # Old Lab 03 reports have an explicit 'Thesis:' paragraph rather than markers.
         if not THESIS.search(original):
@@ -558,22 +851,25 @@ class Verifier:
                     filename, number = insight['file'], int(insight['line'])
                     source_lines = sources['saved_filing_texts'].get(filename, '').splitlines()
                     actual = source_lines[number - 1] if 0 < number <= len(source_lines) else ''
-                    bound = bool(actual) and normalized(insight['claim']) in normalized(actual)
-                    payload = {'record': {'kind': 'text', 'text': insight['claim']},
-                               'source': {'file': filename}}
-                    _, checks = self.check_record(payload, '> ' + insight['claim'] + '\n', sources)
-                    for check in checks:
-                        check['insight'] = True
-                        check['quoted_input'] = paragraph.group()
-                        check['definition'] = 'Measure stated in this Insight claim: ' + insight['claim']
-                        check['source'] = f"{filename}, line {number}: {actual or '[cited line missing]'}"
-                        if not bound:
-                            check['mark'] = 'unsupported'
-                            check['reason'] += ' Insight claim does not occur at the specified saved filing line.'
+                    extractive = bool(actual) and normalized(insight['claim']) in normalized(actual)
+                    if extractive and not self.precise_targets:
+                        # Preserve existing checks/request bytes for historical
+                        # verbatim Insights and their saved-answer replay.
+                        payload = {'record': {'kind': 'text', 'text': insight['claim']},
+                                   'source': {'file': filename}}
+                        _, checks = self.check_record(payload, '> ' + insight['claim'] + '\n', sources)
+                        for check in checks:
+                            check['insight'] = True
+                            check['quoted_input'] = paragraph.group()
+                            check['definition'] = 'Measure stated in this Insight claim: ' + insight['claim']
+                            check['source'] = f"{filename}, line {number}: {actual}"
+                    else:
+                        checks = self.check_insight_paraphrase(insight, paragraph.group(), actual, sources)
                     covered.append((a, b))
                     semantic_blocks.append((a, b, paragraph.group(), checks))
         # Any remaining model-authored financial numeric literal has no source.
         # Dates, metadata and source URLs are removed only in known metadata lines.
+        prose_contexts = prose_evidence_contexts(report, sources)
         for line_match in re.finditer(r"(?m)^.+$", report):
             a, b = line_match.span()
             if any(lo <= a < hi for lo, hi in covered):
@@ -583,13 +879,29 @@ class Verifier:
                 continue
             if re.fullmatch(r'#{1,6}\s+[^\d$%]+\d+\s*:\s*[^\d$%]+',line):
                 continue  # A heading index is document structure, not a financial claim.
-            clean = re.sub(r"https?://\S+|\b(?:10-[KQ]|8-K)\b|\b\d{10}-\d{2}-\d{6}\b", "", line)
+            context = next((records for lo, hi, records in prose_contexts if lo <= a < hi), None)
+            metadata = r"https?://\S+|\b(?:10-[KQ]|8-K)\b|\b\d{10}-\d{2}-\d{6}\b"
+            # Old report bytes have no per-claim binding. Retain their exact
+            # historical fallback/replacement behavior for saved-file replay.
+            clean = re.sub(metadata, '' if context is None else lambda m: ' ' * len(m.group()), line)
+            if context is not None:
+                clean = mask_source_context_numbers(clean, context)
             matches = list(NUMBER.finditer(clean))
             if matches:
                 for m in matches:
                     self.add(m.group(), "unsupported", "Number has no explicit filing/XBRL/calculator source.")
-                revised = NUMBER.sub("N/A [unsupported: no cited filing source]", clean)
+                revised = NUMBER.sub('N/A [unsupported: no cited filing source]', clean)
+                if context is not None:
+                    revised = line
+                    for m in reversed(matches):
+                        revised = revised[:m.start()] + 'N/A [unsupported: no cited filing source]' + revised[m.end():]
                 replacements.append((a, b, revised))
+            residue = NUMBER.sub('', clean)
+            if context is not None and re.search(r'\d', residue):
+                self.add('Unbound numeric identifier', 'unsupported',
+                         'Numeric identifier is not documented by this prose claim\'s cited saved source lines.')
+                replacements = [(lo, hi, value) for lo, hi, value in replacements if (lo, hi) != (a, b)]
+                replacements.append((a, b, 'N/A [unsupported: unbound numeric identifier]'))
         write_json(output / "verifier_code_checks.json", self.checks)
         # Only the three allowed inputs enter the semantic model call. Include code
         # results in task (derived from those same inputs), never other role work.
@@ -598,21 +910,25 @@ class Verifier:
         # finding can apply to identical occurrences without extra model calls.
         aliases, unique = {}, {}
         for check in semantic:
+            binding_identity = copy.deepcopy(check.get('source_binding'))
+            if (binding_identity or {}).get('target'):
+                binding_identity['target'].pop('key', None)
             identity = tuple(check.get(k) for k in ("file", "quote", "original", "period", "definition")) + (
-                json.dumps(check.get('source_binding'),sort_keys=True),
+                json.dumps(binding_identity,sort_keys=True),
                 json.dumps(check.get('calculation_context'),sort_keys=True))
             unique.setdefault(identity, check)
             aliases[check["id"]] = unique[identity]["id"]
         model_checks = [{k: c[k] for k in ("id", "original", "mark", "reason", "file", "quote", "candidate_quote", "period", "definition", "semantic", "quoted_input", "source_binding", "calculation_context")
                          if k in c} for c in unique.values()]
         expected_ids = [c["id"] for c in model_checks]
+        targets = semantic_targets(model_checks)
         returned = {}
         batch_index = None
         try:
             if instructions is None:
                 instructions = (Path(__file__).resolve().parent / "roles/verifier.txt").read_text(encoding="utf-8")
             batches = plan_batches(model_checks, sources, semantic_request_report(original),
-                                   instructions, semantic_response_schema, normalized, SemanticResponseError)
+                                   instructions, lambda ids: semantic_response_schema(ids, targets), normalized, SemanticResponseError)
             write_json(output / "verifier_semantic_batches.json", {
                 "expected_ids": expected_ids, "aliases": aliases,
                 "batches": [{"batch": index, "expected_ids": batch["ids"], "input_characters": batch["input_characters"]}
@@ -626,12 +942,13 @@ class Verifier:
                 write_json(Path(str(stem) + "_input.json"), {
                     "task": batch["task"], "context": batch["context"], "expected_output": batch["schema"]})
                 answer = self.client.call("Verifier", batch["task"], batch["context"], batch["schema"])
-                validated = validate_semantic_response(answer, batch["ids"])
+                validated = validate_semantic_response(answer, batch["ids"],
+                    {key: targets[key] for key in batch['ids'] if key in targets})
                 if returned.keys() & validated.keys():
                     raise SemanticResponseError("Duplicate semantic result across batches.")
                 returned.update(validated)
                 write_json(Path(str(stem) + "_output.json"), answer)
-            validate_semantic_response({"checks": returned}, expected_ids)
+            validate_semantic_response({"checks": returned}, expected_ids, targets)
             if any(key not in returned for key in aliases.values()):
                 raise SemanticResponseError("Required number occurrence has no semantic result.")
             write_json(output / "verifier_semantic_results.json", {"checks": returned, "aliases": aliases, "complete": True})
@@ -710,6 +1027,8 @@ class Verifier:
         old_thesis = LEGACY_THESIS.search(original) if not thesis else None
         skipped = thesis.group() if thesis else old_thesis.group() if old_thesis else "[No Advisor thesis supplied]"
         verified = verified.replace("[Investment Advisor thesis skipped by Verifier]", skipped, 1)
+        verified = verified.replace('\nNumerical/source verification: pending independent Verifier.\n',
+                                    '\nNumerical/source verification: complete; consult per-finding marks below.\n', 1)
         first, _, rest = verified.partition("\n")
         def cell(value):
             return str(value).replace("|", "\\|").replace("\n", " ")

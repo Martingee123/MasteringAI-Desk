@@ -1,0 +1,72 @@
+{
+  "checks": {
+    "Future Developments and Strategic Recommendations": {
+      "passed": true,
+      "issues": [],
+      "notes": [],
+      "disposition": "APPROVED"
+    },
+    "Investment Recommendation": {
+      "issues": [],
+      "insight_present": true,
+      "insight_not_headline_restatement": true,
+      "passed": true,
+      "notes": [],
+      "disposition": "APPROVED"
+    },
+    "Overview": {
+      "passed": true,
+      "issues": [],
+      "notes": [],
+      "disposition": "APPROVED"
+    },
+    "Market Positioning and Growth Outlook": {
+      "issues": [],
+      "insight_present": true,
+      "insight_not_headline_restatement": true,
+      "passed": true,
+      "notes": [],
+      "disposition": "APPROVED"
+    },
+    "Valuation Insights": {
+      "issues": [],
+      "insight_present": true,
+      "insight_not_headline_restatement": true,
+      "passed": true,
+      "notes": [],
+      "disposition": "APPROVED"
+    }
+  },
+  "model_review": {
+    "checks": {
+      "Future Developments and Strategic Recommendations": {
+        "passed": true,
+        "issues": []
+      },
+      "Investment Recommendation": {
+        "issues": [],
+        "insight_present": true,
+        "insight_not_headline_restatement": true,
+        "passed": true
+      },
+      "Overview": {
+        "passed": true,
+        "issues": []
+      },
+      "Market Positioning and Growth Outlook": {
+        "issues": [],
+        "insight_present": true,
+        "insight_not_headline_restatement": true,
+        "passed": true
+      },
+      "Valuation Insights": {
+        "issues": [],
+        "insight_present": true,
+        "insight_not_headline_restatement": true,
+        "passed": true
+      }
+    }
+  },
+  "finding_dispositions": {},
+  "disposition": "APPROVED"
+}

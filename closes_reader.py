@@ -225,6 +225,134 @@ def last_close_before(ticker, filed):
         return NOT_AVAILABLE
 
 
+def _price_observation_time(day):
+    return datetime.combine(_date(day), time(16), ZoneInfo("America/New_York"))
+
+
+def select_filing_close(ticker, filed, expected_currency=None, *, lseg_reader=None):
+    """Select a provenance-bearing LSEG close, with CLOSES_FILE as explicit fallback.
+
+    A close is eligible only when its contract timestamp (16:00 America/New_York)
+    is strictly earlier than SEC's accepted/effective filing time. The persisted
+    result contains normalized observations, never a raw API response.
+    """
+    from datetime import timedelta, timezone
+    from decimal import Decimal
+    if not filed:
+        return {"status": NOT_AVAILABLE, "ticker": str(ticker).strip().upper(),
+                "price": None, "currency": NOT_AVAILABLE, "instrument": NOT_AVAILABLE,
+                "date": None, "observed_at": None, "filing_time": None,
+                "accepted_time": None, "source": NOT_AVAILABLE, "field": NOT_AVAILABLE,
+                "adjustment": NOT_AVAILABLE, "retrieved_at": datetime.now(timezone.utc).isoformat(),
+                "requested_start": None, "requested_end": None, "observations": [],
+                "fallback_attempts": [{"source": "SEC", "status": "unavailable",
+                                        "category": "ACCEPTED_TIMESTAMP_UNAVAILABLE"}]}
+    cutoff = _eastern(filed)
+    expected = str(expected_currency or "").strip().upper()
+    attempts = []
+    reader = lseg_reader
+    if reader is None:
+        try:
+            from lseg_closes_reader import LSEGClosesReader
+            reader = LSEGClosesReader()
+        except Exception as exc:
+            category = getattr(exc, "category", "LSEG_CONFIGURATION_UNAVAILABLE")
+            attempts.append({"source": "LSEG", "status": "unavailable", "category": category,
+                             "phase": getattr(exc, "phase", None) or "SESSION"})
+    if reader is not None:
+        try:
+            start = cutoff.date() - timedelta(days=14)
+            series = reader.daily_closes(ticker, start, cutoff.date())
+            currency = str(series.get("currency", "")).strip().upper()
+            if (not re.fullmatch(r"[A-Z]{3}", currency) or
+                    (expected and currency != expected)):
+                raise ValueError("CURRENCY_MISMATCH")
+            eligible = []
+            observations = series.get("observations")
+            if not isinstance(observations, list):
+                raise ValueError("INVALID_OBSERVATIONS")
+            for row in observations:
+                day = _date(row["date"])
+                price = Decimal(str(row["close"]))
+                observed_at = _price_observation_time(day)
+                if not price.is_finite() or price <= 0:
+                    raise ValueError("INVALID_PRICE")
+                if observed_at < cutoff:
+                    eligible.append((day, price, row))
+            if not eligible:
+                raise ValueError("NO_PRE_FILING_CLOSE")
+            day, price, _selected = max(eligible, key=lambda item: item[0])
+            observed_at = _price_observation_time(day)
+            # A close more than four calendar days old cannot safely represent
+            # the last completed session when a recent session may be missing.
+            if (cutoff.date() - day).days > 4:
+                raise ValueError("STALE_CLOSE")
+            record = {
+                "status": "available", "ticker": series["ticker"],
+                "price": str(price), "currency": currency,
+                "instrument": series["instrument"], "date": day.isoformat(),
+                "observed_at": observed_at.isoformat(), "filing_time": cutoff.isoformat(),
+                "accepted_time": filed, "source": series["source"],
+                "field": series["field"], "adjustment": series["adjustment"],
+                "retrieved_at": series["retrieved_at"],
+                "requested_start": series["start_date"], "requested_end": series["end_date"],
+                "observations": series["observations"], "fallback_attempts": attempts,
+            }
+            return record
+        except Exception as exc:
+            category = getattr(exc, "category", str(exc) if str(exc) in {
+                "CURRENCY_MISMATCH", "INVALID_OBSERVATIONS", "INVALID_PRICE",
+                "NO_PRE_FILING_CLOSE", "STALE_CLOSE"} else "LSEG_PRICE_UNAVAILABLE")
+            phase = getattr(exc, "phase", None) or "RESPONSE_VALIDATION"
+            attempt = {"source": "LSEG", "status": "unavailable", "category": category,
+                       "phase": phase}
+            # These fields are allowlisted, sanitized diagnostics from the
+            # reader; provider messages and exception objects are never saved.
+            for key in ("exception_class", "exception_module", "http_status"):
+                value = getattr(exc, key, None)
+                if value is not None:
+                    attempt[key] = value
+            attempts.append(attempt)
+
+    # Preserve the original workbook reader as a deterministic fallback. It is
+    # usable for valuation only when its exported currency is explicit.
+    try:
+        rows = _rows(ticker)
+        eligible = [(row, _price_observation_time(row["date"])) for row in rows
+                    if _price_observation_time(row["date"]) < cutoff]
+        if eligible:
+            row, observed_at = max(eligible, key=lambda item: item[0]["date"])
+            currency = instrument_currency(ticker)
+            if (currency != NOT_AVAILABLE and (not expected or currency == expected)
+                    and (cutoff.date() - date.fromisoformat(row["date"])).days <= 4):
+                record = {
+                    "status": "available", "ticker": str(ticker).strip().upper(),
+                    "price": str(row["close"]), "currency": currency,
+                    "instrument": resolve_export_instrument(ticker), "date": row["date"],
+                    "observed_at": observed_at.isoformat(), "filing_time": cutoff.isoformat(),
+                    "accepted_time": filed, "source": "CLOSES_FILE",
+                    "field": "Price Close", "adjustment": "workbook source definition",
+                    "retrieved_at": datetime.now(timezone.utc).isoformat(),
+                    "requested_start": "CLOSES_FILE export", "requested_end": "CLOSES_FILE export",
+                    "observations": [{"date": item["date"], "close": str(item["close"])}
+                                     for item, stamp in eligible],
+                    "fallback_attempts": attempts,
+                }
+                return record
+            attempts.append({"source": "CLOSES_FILE", "status": "unavailable",
+                             "category": "CURRENCY_UNAVAILABLE_OR_MISMATCH"})
+    except Exception:
+        attempts.append({"source": "CLOSES_FILE", "status": "unavailable", "category": "READ_FAILED"})
+    return {
+        "status": NOT_AVAILABLE, "ticker": str(ticker).strip().upper(),
+        "price": None, "currency": NOT_AVAILABLE, "instrument": NOT_AVAILABLE,
+        "date": None, "observed_at": None, "filing_time": cutoff.isoformat(),
+        "accepted_time": filed, "source": NOT_AVAILABLE, "field": NOT_AVAILABLE,
+        "adjustment": NOT_AVAILABLE, "retrieved_at": datetime.now(timezone.utc).isoformat(),
+        "observations": [], "fallback_attempts": attempts,
+    }
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ticker")

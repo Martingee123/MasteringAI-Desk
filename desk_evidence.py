@@ -33,9 +33,13 @@ class EvidenceCatalog:
         self.sources['calculator'] = {'file': 'metrics.json', 'kind': 'calculator'}
         for key, row in financial['facts'].items():
             record = copy.deepcopy(row)
-            if key == 'price':
+            if record.get('kind') == 'missing_input':
+                record.update(source_id='step4')
+                self.records[key] = record
+                self.financial_ids.add(key)
+            elif key == 'price':
                 record['price_source'] = record.pop('source', 'CLI --price')
-                record['supplied_at'] = record.pop('observed_at')
+                record['supplied_at'] = record.pop('supplied_at', record.get('observed_at'))
                 record.update(kind='user_input', source_id='run.input', input_field='price')
             else:
                 source_id = f"xbrl:{row['ticker']}:{row['accn']}"
@@ -166,6 +170,21 @@ class EvidenceCatalog:
         for ticker, data in financial['step7_peers'].items():
             limitation('peer.' + ticker, 'Verified financial data for requested peer ' + ticker,
                        'error' not in data, [self.financial_ids])
+        peer_records = [key for key, row in self.records.items()
+                        if key.startswith('peer.') and row.get('kind') in {'xbrl_fact', 'calculation'}]
+        if not peer_records:
+            requested = bool(financial['step7_peers'])
+            status = 'unavailable' if requested else 'not_supplied'
+            detail = ('No requested peer produced validated financial inputs for this run; '
+                      'peer comparisons are unavailable.' if requested else
+                      'No peer companies were supplied for this run; peer comparisons are unavailable.')
+            key = 'missing.peer_data'
+            self.records[key] = {'kind': 'limitation', 'source_id': 'evidence.inventory',
+                                 'statement': detail + ' This is a run-input limitation, not a conclusion about the issuer or its competitors.',
+                                 'item': 'peer_data', 'status': status, 'references': [],
+                                 'required_for': ['Research Analyst', 'Financial Analyst', 'Investment Advisor']}
+            self.research_ids.add(key)
+            self.financial_ids.add(key)
 
     def add_calculation(self, key, row):
         for ref in row['inputs']:
@@ -222,9 +241,14 @@ class EvidenceCatalog:
             return [f"{row['ticker']} {row['label']}: {row['val']} {row['unit']} "
                     f"[{row['form']} {row['accn']}; {row['tag']}; {period}; {row['filing_url']}]", '']
         if kind == 'user_input':
-            if row.get('price_source', '').startswith('CLOSES_FILE:'):
-                return [f"{row['label']}: {row['val']} {row['unit']} [{row['price_source']}; "
-                        f"run.json /price; input_facts.json; saved at run {row['supplied_at']}]", '']
+            if row.get('price_source') in ('LSEG Workspace Historical Pricing', 'CLOSES_FILE'):
+                return [f"{row['label']}: {row['val']} {row['unit']} [source {row['price_source']}; "
+                        f"instrument {row.get('instrument')}; date {row.get('date')}; "
+                        f"observed {row.get('observed_at')}; field {row.get('field')}; "
+                        f"adjustment {row.get('adjustment')}; market_price.json SHA256 {row.get('market_price_sha256')}; "
+                        f"SEC filing accession {row.get('filing_accession')}; accepted {row.get('accepted_at')}; "
+                        f"effective filing time {row.get('effective_filing_time')}; "
+                        f"input_facts.json; saved at run {row['supplied_at']}]"]
             return [f"{row['label']}: {row['val']} {row['unit']} [user input --price; "
                     f"run.json /price; supplied at run {row['supplied_at']}; market observation time not supplied]", '']
         if kind == 'missing_input':

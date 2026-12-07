@@ -59,8 +59,10 @@ def validate_verification(folder, expected=None):
     Verify-only additionally needs its original-run provenance. All saved inputs,
     request/response coverage and result copies must agree before reuse.
     """
-    from desk_verifier import load_verifier_sources, validate_semantic_response
+    from desk_verifier import load_verifier_sources, validate_semantic_response, semantic_targets
+    from qualitative_review import require_saved_review
     folder = Path(folder).resolve()
+    require_saved_review(folder)
     report = child(folder, 'verified_report.md')
     view = child(folder, 'view.json')
     matches = []
@@ -79,7 +81,8 @@ def validate_verification(folder, expected=None):
     verified = artifact.parent
     names = {'verified_report.md', 'verifier_input.json', 'verifier_output.json',
              'verification_marks.json', 'verifier_code_checks.json',
-             'verifier_semantic_batches.json', 'verifier_semantic_results.json'}
+             'verifier_semantic_batches.json', 'verifier_semantic_results.json',
+             'review_final.json'}
     if verified != folder or (verified/'verification_origin.json').exists():
         origin = child(verified, 'verification_origin.json')
         if Path(read(origin).get('saved_run', '')).resolve() != folder:
@@ -127,7 +130,7 @@ def validate_verification(folder, expected=None):
             raise ValueError('Saved semantic request does not match its code checks.')
         context = request['context']
         validate_semantic_context(context, snapshot, has_checks=bool(ids))
-        answers = validate_semantic_response(answer, ids)
+        answers = validate_semantic_response(answer, ids, semantic_targets(task_checks))
         if combined.keys() & answers.keys():
             raise ValueError('Duplicate saved semantic results.')
         combined.update(answers)

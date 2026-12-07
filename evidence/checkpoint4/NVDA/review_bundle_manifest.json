@@ -1,0 +1,31 @@
+{
+  "kind": "review_subset_not_replay_archive",
+  "source_run": "NVDA_2026-12-03_12-40-51_629123",
+  "source_manifest_sha256": "2185e036bc1e1efc848c5e4b15324614f5f18935489e4ec766817073ed46b561",
+  "original_manifest_bound_file_count": 110,
+  "files": {
+    "10-K.txt": "c7b4980b43a11417b2d460e38103681075b4d80692c5889f039156e930fd5c69",
+    "10-Q.txt": "4b7127d3952230bd3b938357c02e5ccb3716a9a4a22efc99cce8139bbf40d567",
+    "8-K.txt": "303ff2654ba16138ed94633cfd96f8139631c0f9a669c85ce1e0bf7d55e634bd",
+    "earnings_release.txt": "b79dc968c6e04e22065d724c36e3375201cfb3c8a50e348e48b4dbe75d8d27bb",
+    "facts.json": "ad4aa01196b8f75019cfa8fda772cf1ad1c2a1f526002369f1848e0ad7485b44",
+    "metrics.json": "90c1ca78d40f01d16b617a52dd6dba31a63dc40aeb6f43cf604e543e81925a4f",
+    "financial_health.json": "3724ec992f570bfc94c03d20ec85f02de1605c032607dfd2441a158f5dd344e9",
+    "evidence_catalog.json": "4c7e68fbfe8570cec5f9de2ed80b407a56485abab5a874014a5d38bcc4fd6c5d",
+    "market_price.json": "716de55b823636a8e7cd6038b4363b3786166f7918658fd104621c68753dc05a",
+    "filing_time.json": "c30d848f9935a3add60ec5ebb9aff521d08e3a512b7938a29feb451339a546f2",
+    "view.json": "52e947422250bfc402ed309bdcfa68a522f22447eb1d52fa3e34a14624058090",
+    "review_final.json": "f938712211651f5adfe9383c15e784cdaaab08eb7b62c681ad5a76a003a44a24",
+    "verification_marks.json": "8e8de0b6b6004f60e710e15d51076b2f5a8323dadbb729e315994ead6ef1c249",
+    "verifier_semantic_results.json": "0be1b882b6bd118aca23b509f4d642cad6df35fda58e08fc2151374eccb6e470",
+    "role_outputs.json": "dd6af709c111104637ef9be0c8a808dcce1e756386755995adf026985dcbbb27",
+    "run.json": "9fe11fc102cfc84a1bd2f2477581bae5ab0fa55e26127f5580567bbfe0a8b1b7",
+    "compiled_report.md": "96071c5512638b21b8d1dc3877e105b017bb485fd305c887b19b4e3b828de7ad",
+    "verified_report.md": "13d85d25403de4e78ceb70e1d117b6cf2091d4bae5f67a26a7e4ab80036e037a",
+    "desk_report.md": "3080c13f391afe87ec59622c57c5293c0f5072503bb503cd83243f4ec808f7f3",
+    "desk_manifest.json": "2185e036bc1e1efc848c5e4b15324614f5f18935489e4ec766817073ed46b561",
+    "spinoff_worksheet_20261203_124256_957725_44506684.md": "fd292b59eab27d96d27e890147ee3fb953f539b926a38ac3b2a0a2951dbd2baa",
+    "spinoff_worksheet_20261203_124256_957725_44506684.json": "9ab0ca7b01381aa3bf7410473728ba0a740992b9e4897ccecbcc510401ec328f"
+  },
+  "note": "Exact copied source bytes. Omitted original-run files mean the original completed manifest cannot be replayed from this subset. No new model or human approval is asserted."
+}

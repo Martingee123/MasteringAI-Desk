@@ -1,0 +1,870 @@
+{
+  "version": 1,
+  "ticker": "NVDA",
+  "issuer_cik": "0001045810",
+  "currency": "USD",
+  "financial_sector": false,
+  "sector_classification_available": true,
+  "sic": "3674",
+  "formulas": {
+    "current_ratio": "current assets / current liabilities",
+    "quick_ratio": "(cash and cash equivalents + net current receivables) / current liabilities; excludes inventory and investments",
+    "operating_margin": "operating income / revenue for the same annual period",
+    "total_debt_equity": "(current and noncurrent carrying-value long-term and convertible debt components) / stockholders' equity; an available same-filing broad debt total must reconcile to the component sum; excludes fair-value debt, leases, maturity schedules, debt securities, and other short-term borrowings",
+    "interest_coverage": "operating income / interest expense for the same annual period"
+  },
+  "metrics": {
+    "current_ratio": {
+      "current": {
+        "key": "current_ratio",
+        "label": "Current Ratio",
+        "value": 4.588949069016016,
+        "unit": "multiple",
+        "formula": "current assets / current liabilities",
+        "period": {
+          "end": "2026-07-26"
+        },
+        "inputs": {
+          "current_assets": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:AssetsCurrent",
+            "val": 197412000000,
+            "source_value": 197412000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-Q",
+            "accn": "0001045810-26-000075",
+            "filed": "2026-08-26",
+            "start": null,
+            "end": "2026-07-26",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          },
+          "current_liabilities": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:LiabilitiesCurrent",
+            "val": 43019000000,
+            "source_value": 43019000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-Q",
+            "accn": "0001045810-26-000075",
+            "filed": "2026-08-26",
+            "start": null,
+            "end": "2026-07-26",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          }
+        },
+        "reason": null,
+        "previous": {
+          "key": "current_ratio",
+          "label": "Current Ratio",
+          "value": 4.2140000824504265,
+          "unit": "multiple",
+          "formula": "current assets / current liabilities",
+          "period": {
+            "end": "2025-07-27"
+          },
+          "inputs": {
+            "current_assets": {
+              "ticker": "NVDA",
+              "issuer_cik": "0001045810",
+              "tag": "us-gaap:AssetsCurrent",
+              "val": 102219000000,
+              "source_value": 102219000000,
+              "unit": "USD",
+              "currency": "USD",
+              "form": "10-Q",
+              "accn": "0001045810-25-000209",
+              "filed": "2025-08-27",
+              "start": null,
+              "end": "2025-07-27",
+              "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000209/0001045810-25-000209-index.html",
+              "scale": 0,
+              "source": "SEC Company Facts (base units)"
+            },
+            "current_liabilities": {
+              "ticker": "NVDA",
+              "issuer_cik": "0001045810",
+              "tag": "us-gaap:LiabilitiesCurrent",
+              "val": 24257000000,
+              "source_value": 24257000000,
+              "unit": "USD",
+              "currency": "USD",
+              "form": "10-Q",
+              "accn": "0001045810-25-000209",
+              "filed": "2025-08-27",
+              "start": null,
+              "end": "2025-07-27",
+              "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000209/0001045810-25-000209-index.html",
+              "scale": 0,
+              "source": "SEC Company Facts (base units)"
+            }
+          },
+          "reason": null,
+          "previous": null,
+          "direction": "not available (no compatible previous period)",
+          "risk_interpretation": "Reported numerator is at least current liabilities; this is a balance-sheet comparison, not a solvency forecast."
+        },
+        "direction": "increased",
+        "risk_interpretation": "Reported numerator is at least current liabilities; this is a balance-sheet comparison, not a solvency forecast."
+      },
+      "previous": {
+        "key": "current_ratio",
+        "label": "Current Ratio",
+        "value": 4.2140000824504265,
+        "unit": "multiple",
+        "formula": "current assets / current liabilities",
+        "period": {
+          "end": "2025-07-27"
+        },
+        "inputs": {
+          "current_assets": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:AssetsCurrent",
+            "val": 102219000000,
+            "source_value": 102219000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-Q",
+            "accn": "0001045810-25-000209",
+            "filed": "2025-08-27",
+            "start": null,
+            "end": "2025-07-27",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000209/0001045810-25-000209-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          },
+          "current_liabilities": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:LiabilitiesCurrent",
+            "val": 24257000000,
+            "source_value": 24257000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-Q",
+            "accn": "0001045810-25-000209",
+            "filed": "2025-08-27",
+            "start": null,
+            "end": "2025-07-27",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000209/0001045810-25-000209-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          }
+        },
+        "reason": null,
+        "previous": null,
+        "direction": "not available (no compatible previous period)",
+        "risk_interpretation": "Reported numerator is at least current liabilities; this is a balance-sheet comparison, not a solvency forecast."
+      }
+    },
+    "quick_ratio": {
+      "current": {
+        "key": "quick_ratio",
+        "label": "Quick Ratio",
+        "value": 1.9875403891303842,
+        "unit": "multiple",
+        "formula": "(cash and cash equivalents + net current receivables) / current liabilities; excludes inventory and investments",
+        "period": {
+          "end": "2026-07-26"
+        },
+        "inputs": {
+          "cash": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:CashAndCashEquivalentsAtCarryingValue",
+            "val": 22443000000,
+            "source_value": 22443000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-Q",
+            "accn": "0001045810-26-000075",
+            "filed": "2026-08-26",
+            "start": null,
+            "end": "2026-07-26",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          },
+          "receivables": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:AccountsReceivableNetCurrent",
+            "val": 63059000000,
+            "source_value": 63059000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-Q",
+            "accn": "0001045810-26-000075",
+            "filed": "2026-08-26",
+            "start": null,
+            "end": "2026-07-26",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          },
+          "current_liabilities": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:LiabilitiesCurrent",
+            "val": 43019000000,
+            "source_value": 43019000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-Q",
+            "accn": "0001045810-26-000075",
+            "filed": "2026-08-26",
+            "start": null,
+            "end": "2026-07-26",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          }
+        },
+        "reason": null,
+        "previous": {
+          "key": "quick_ratio",
+          "label": "Quick Ratio",
+          "value": 1.6262109906418765,
+          "unit": "multiple",
+          "formula": "(cash and cash equivalents + net current receivables) / current liabilities; excludes inventory and investments",
+          "period": {
+            "end": "2025-07-27"
+          },
+          "inputs": {
+            "cash": {
+              "ticker": "NVDA",
+              "issuer_cik": "0001045810",
+              "tag": "us-gaap:CashAndCashEquivalentsAtCarryingValue",
+              "val": 11639000000,
+              "source_value": 11639000000,
+              "unit": "USD",
+              "currency": "USD",
+              "form": "10-Q",
+              "accn": "0001045810-25-000209",
+              "filed": "2025-08-27",
+              "start": null,
+              "end": "2025-07-27",
+              "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000209/0001045810-25-000209-index.html",
+              "scale": 0,
+              "source": "SEC Company Facts (base units)"
+            },
+            "receivables": {
+              "ticker": "NVDA",
+              "issuer_cik": "0001045810",
+              "tag": "us-gaap:AccountsReceivableNetCurrent",
+              "val": 27808000000,
+              "source_value": 27808000000,
+              "unit": "USD",
+              "currency": "USD",
+              "form": "10-Q",
+              "accn": "0001045810-25-000209",
+              "filed": "2025-08-27",
+              "start": null,
+              "end": "2025-07-27",
+              "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000209/0001045810-25-000209-index.html",
+              "scale": 0,
+              "source": "SEC Company Facts (base units)"
+            },
+            "current_liabilities": {
+              "ticker": "NVDA",
+              "issuer_cik": "0001045810",
+              "tag": "us-gaap:LiabilitiesCurrent",
+              "val": 24257000000,
+              "source_value": 24257000000,
+              "unit": "USD",
+              "currency": "USD",
+              "form": "10-Q",
+              "accn": "0001045810-25-000209",
+              "filed": "2025-08-27",
+              "start": null,
+              "end": "2025-07-27",
+              "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000209/0001045810-25-000209-index.html",
+              "scale": 0,
+              "source": "SEC Company Facts (base units)"
+            }
+          },
+          "reason": null,
+          "previous": null,
+          "direction": "not available (no compatible previous period)",
+          "risk_interpretation": "Reported numerator is at least current liabilities; this is a balance-sheet comparison, not a solvency forecast."
+        },
+        "direction": "increased",
+        "risk_interpretation": "Reported numerator is at least current liabilities; this is a balance-sheet comparison, not a solvency forecast."
+      },
+      "previous": {
+        "key": "quick_ratio",
+        "label": "Quick Ratio",
+        "value": 1.6262109906418765,
+        "unit": "multiple",
+        "formula": "(cash and cash equivalents + net current receivables) / current liabilities; excludes inventory and investments",
+        "period": {
+          "end": "2025-07-27"
+        },
+        "inputs": {
+          "cash": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:CashAndCashEquivalentsAtCarryingValue",
+            "val": 11639000000,
+            "source_value": 11639000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-Q",
+            "accn": "0001045810-25-000209",
+            "filed": "2025-08-27",
+            "start": null,
+            "end": "2025-07-27",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000209/0001045810-25-000209-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          },
+          "receivables": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:AccountsReceivableNetCurrent",
+            "val": 27808000000,
+            "source_value": 27808000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-Q",
+            "accn": "0001045810-25-000209",
+            "filed": "2025-08-27",
+            "start": null,
+            "end": "2025-07-27",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000209/0001045810-25-000209-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          },
+          "current_liabilities": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:LiabilitiesCurrent",
+            "val": 24257000000,
+            "source_value": 24257000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-Q",
+            "accn": "0001045810-25-000209",
+            "filed": "2025-08-27",
+            "start": null,
+            "end": "2025-07-27",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000209/0001045810-25-000209-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          }
+        },
+        "reason": null,
+        "previous": null,
+        "direction": "not available (no compatible previous period)",
+        "risk_interpretation": "Reported numerator is at least current liabilities; this is a balance-sheet comparison, not a solvency forecast."
+      }
+    },
+    "operating_margin": {
+      "current": {
+        "key": "operating_margin",
+        "label": "Operating Margin",
+        "value": 0.6038168363141272,
+        "unit": "fraction",
+        "formula": "operating income / revenue for the same annual period",
+        "period": {
+          "start": "2025-01-27",
+          "end": "2026-01-25"
+        },
+        "inputs": {
+          "operating_income": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:OperatingIncomeLoss",
+            "val": 130387000000,
+            "source_value": 130387000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-K",
+            "accn": "0001045810-26-000021",
+            "filed": "2026-02-25",
+            "start": "2025-01-27",
+            "end": "2026-01-25",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          },
+          "revenue": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:Revenues",
+            "val": 215938000000,
+            "source_value": 215938000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-K",
+            "accn": "0001045810-26-000021",
+            "filed": "2026-02-25",
+            "start": "2025-01-27",
+            "end": "2026-01-25",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          }
+        },
+        "reason": null,
+        "previous": {
+          "key": "operating_margin",
+          "label": "Operating Margin",
+          "value": 0.6241752683969747,
+          "unit": "fraction",
+          "formula": "operating income / revenue for the same annual period",
+          "period": {
+            "start": "2024-01-29",
+            "end": "2025-01-26"
+          },
+          "inputs": {
+            "operating_income": {
+              "ticker": "NVDA",
+              "issuer_cik": "0001045810",
+              "tag": "us-gaap:OperatingIncomeLoss",
+              "val": 81453000000,
+              "source_value": 81453000000,
+              "unit": "USD",
+              "currency": "USD",
+              "form": "10-K",
+              "accn": "0001045810-26-000021",
+              "filed": "2026-02-25",
+              "start": "2024-01-29",
+              "end": "2025-01-26",
+              "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html",
+              "scale": 0,
+              "source": "SEC Company Facts (base units)"
+            },
+            "revenue": {
+              "ticker": "NVDA",
+              "issuer_cik": "0001045810",
+              "tag": "us-gaap:Revenues",
+              "val": 130497000000,
+              "source_value": 130497000000,
+              "unit": "USD",
+              "currency": "USD",
+              "form": "10-K",
+              "accn": "0001045810-26-000021",
+              "filed": "2026-02-25",
+              "start": "2024-01-29",
+              "end": "2025-01-26",
+              "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html",
+              "scale": 0,
+              "source": "SEC Company Facts (base units)"
+            }
+          },
+          "reason": null,
+          "previous": null,
+          "direction": "not available (no compatible previous period)",
+          "risk_interpretation": "Operating income is positive relative to revenue; no universal distress cutoff is applied."
+        },
+        "direction": "decreased",
+        "risk_interpretation": "Operating income is positive relative to revenue; no universal distress cutoff is applied."
+      },
+      "previous": {
+        "key": "operating_margin",
+        "label": "Operating Margin",
+        "value": 0.6241752683969747,
+        "unit": "fraction",
+        "formula": "operating income / revenue for the same annual period",
+        "period": {
+          "start": "2024-01-29",
+          "end": "2025-01-26"
+        },
+        "inputs": {
+          "operating_income": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:OperatingIncomeLoss",
+            "val": 81453000000,
+            "source_value": 81453000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-K",
+            "accn": "0001045810-26-000021",
+            "filed": "2026-02-25",
+            "start": "2024-01-29",
+            "end": "2025-01-26",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          },
+          "revenue": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:Revenues",
+            "val": 130497000000,
+            "source_value": 130497000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-K",
+            "accn": "0001045810-26-000021",
+            "filed": "2026-02-25",
+            "start": "2024-01-29",
+            "end": "2025-01-26",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          }
+        },
+        "reason": null,
+        "previous": null,
+        "direction": "not available (no compatible previous period)",
+        "risk_interpretation": "Operating income is positive relative to revenue; no universal distress cutoff is applied."
+      }
+    },
+    "total_debt_equity": {
+      "current": {
+        "key": "total_debt_equity",
+        "label": "Total Debt / Equity",
+        "value": 0.14571323760612095,
+        "unit": "multiple",
+        "formula": "(current and noncurrent carrying-value long-term and convertible debt components) / stockholders' equity; an available same-filing broad debt total must reconcile to the component sum; excludes fair-value debt, leases, maturity schedules, debt securities, and other short-term borrowings",
+        "period": {
+          "end": "2026-07-26"
+        },
+        "inputs": {
+          "noncurrent_debt": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:LongTermDebtNoncurrent",
+            "val": 32366000000,
+            "source_value": 32366000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-Q",
+            "accn": "0001045810-26-000075",
+            "filed": "2026-08-26",
+            "start": null,
+            "end": "2026-07-26",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          },
+          "current_debt": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:LongTermDebtCurrent",
+            "val": 1000000000,
+            "source_value": 1000000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-Q",
+            "accn": "0001045810-26-000075",
+            "filed": "2026-08-26",
+            "start": null,
+            "end": "2026-07-26",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          },
+          "equity": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:StockholdersEquity",
+            "val": 228984000000,
+            "source_value": 228984000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-Q",
+            "accn": "0001045810-26-000075",
+            "filed": "2026-08-26",
+            "start": null,
+            "end": "2026-07-26",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          },
+          "reported_total": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:LongTermDebt",
+            "val": 33366000000,
+            "source_value": 33366000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-Q",
+            "accn": "0001045810-26-000075",
+            "filed": "2026-08-26",
+            "start": null,
+            "end": "2026-07-26",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          }
+        },
+        "reason": null,
+        "previous": {
+          "key": "total_debt_equity",
+          "label": "Total Debt / Equity",
+          "value": null,
+          "unit": "multiple",
+          "formula": "(current and noncurrent carrying-value long-term and convertible debt components) / stockholders' equity; an available same-filing broad debt total must reconcile to the component sum; excludes fair-value debt, leases, maturity schedules, debt securities, and other short-term borrowings",
+          "period": {
+            "end": "2025-07-27"
+          },
+          "inputs": {
+            "noncurrent_debt": {
+              "ticker": "NVDA",
+              "issuer_cik": "0001045810",
+              "tag": "us-gaap:LongTermDebtNoncurrent",
+              "val": 8466000000,
+              "source_value": 8466000000,
+              "unit": "USD",
+              "currency": "USD",
+              "form": "10-Q",
+              "accn": "0001045810-25-000209",
+              "filed": "2025-08-27",
+              "start": null,
+              "end": "2025-07-27",
+              "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000209/0001045810-25-000209-index.html",
+              "scale": 0,
+              "source": "SEC Company Facts (base units)"
+            },
+            "current_debt": null,
+            "equity": {
+              "ticker": "NVDA",
+              "issuer_cik": "0001045810",
+              "tag": "us-gaap:StockholdersEquity",
+              "val": 100131000000,
+              "source_value": 100131000000,
+              "unit": "USD",
+              "currency": "USD",
+              "form": "10-Q",
+              "accn": "0001045810-26-000075",
+              "filed": "2026-08-26",
+              "start": null,
+              "end": "2025-07-27",
+              "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html",
+              "scale": 0,
+              "source": "SEC Company Facts (base units)"
+            },
+            "reported_total": null
+          },
+          "reason": "current_debt: required carrying-value debt component(s) missing: current_debt",
+          "previous": null,
+          "direction": "not available (current metric unavailable)",
+          "risk_interpretation": "Unavailable; current_debt: required carrying-value debt component(s) missing: current_debt."
+        },
+        "direction": "not available (previous metric unavailable)",
+        "risk_interpretation": "Debt is expressed relative to positive reported equity; no universal distress cutoff is applied."
+      },
+      "previous": {
+        "key": "total_debt_equity",
+        "label": "Total Debt / Equity",
+        "value": null,
+        "unit": "multiple",
+        "formula": "(current and noncurrent carrying-value long-term and convertible debt components) / stockholders' equity; an available same-filing broad debt total must reconcile to the component sum; excludes fair-value debt, leases, maturity schedules, debt securities, and other short-term borrowings",
+        "period": {
+          "end": "2025-07-27"
+        },
+        "inputs": {
+          "noncurrent_debt": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:LongTermDebtNoncurrent",
+            "val": 8466000000,
+            "source_value": 8466000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-Q",
+            "accn": "0001045810-25-000209",
+            "filed": "2025-08-27",
+            "start": null,
+            "end": "2025-07-27",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000209/0001045810-25-000209-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          },
+          "current_debt": null,
+          "equity": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:StockholdersEquity",
+            "val": 100131000000,
+            "source_value": 100131000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-Q",
+            "accn": "0001045810-26-000075",
+            "filed": "2026-08-26",
+            "start": null,
+            "end": "2025-07-27",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/0001045810-26-000075-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          },
+          "reported_total": null
+        },
+        "reason": "current_debt: required carrying-value debt component(s) missing: current_debt",
+        "previous": null,
+        "direction": "not available (current metric unavailable)",
+        "risk_interpretation": "Unavailable; current_debt: required carrying-value debt component(s) missing: current_debt."
+      }
+    },
+    "interest_coverage": {
+      "current": {
+        "key": "interest_coverage",
+        "label": "Interest Coverage",
+        "value": 503.42471042471044,
+        "unit": "multiple",
+        "formula": "operating income / interest expense for the same annual period",
+        "period": {
+          "start": "2025-01-27",
+          "end": "2026-01-25"
+        },
+        "inputs": {
+          "operating_income": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:OperatingIncomeLoss",
+            "val": 130387000000,
+            "source_value": 130387000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-K",
+            "accn": "0001045810-26-000021",
+            "filed": "2026-02-25",
+            "start": "2025-01-27",
+            "end": "2026-01-25",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          },
+          "interest_expense": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:InterestExpenseNonoperating",
+            "val": 259000000,
+            "source_value": 259000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-K",
+            "accn": "0001045810-26-000021",
+            "filed": "2026-02-25",
+            "start": "2025-01-27",
+            "end": "2026-01-25",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          }
+        },
+        "reason": null,
+        "previous": {
+          "key": "interest_coverage",
+          "label": "Interest Coverage",
+          "value": 329.7692307692308,
+          "unit": "multiple",
+          "formula": "operating income / interest expense for the same annual period",
+          "period": {
+            "start": "2024-01-29",
+            "end": "2025-01-26"
+          },
+          "inputs": {
+            "operating_income": {
+              "ticker": "NVDA",
+              "issuer_cik": "0001045810",
+              "tag": "us-gaap:OperatingIncomeLoss",
+              "val": 81453000000,
+              "source_value": 81453000000,
+              "unit": "USD",
+              "currency": "USD",
+              "form": "10-K",
+              "accn": "0001045810-26-000021",
+              "filed": "2026-02-25",
+              "start": "2024-01-29",
+              "end": "2025-01-26",
+              "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html",
+              "scale": 0,
+              "source": "SEC Company Facts (base units)"
+            },
+            "interest_expense": {
+              "ticker": "NVDA",
+              "issuer_cik": "0001045810",
+              "tag": "us-gaap:InterestExpenseNonoperating",
+              "val": 247000000,
+              "source_value": 247000000,
+              "unit": "USD",
+              "currency": "USD",
+              "form": "10-K",
+              "accn": "0001045810-26-000021",
+              "filed": "2026-02-25",
+              "start": "2024-01-29",
+              "end": "2025-01-26",
+              "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html",
+              "scale": 0,
+              "source": "SEC Company Facts (base units)"
+            }
+          },
+          "reason": null,
+          "previous": null,
+          "direction": "not available (no compatible previous period)",
+          "risk_interpretation": "Operating income is at least reported interest expense; this is not a debt-service forecast."
+        },
+        "direction": "increased",
+        "risk_interpretation": "Operating income is at least reported interest expense; this is not a debt-service forecast."
+      },
+      "previous": {
+        "key": "interest_coverage",
+        "label": "Interest Coverage",
+        "value": 329.7692307692308,
+        "unit": "multiple",
+        "formula": "operating income / interest expense for the same annual period",
+        "period": {
+          "start": "2024-01-29",
+          "end": "2025-01-26"
+        },
+        "inputs": {
+          "operating_income": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:OperatingIncomeLoss",
+            "val": 81453000000,
+            "source_value": 81453000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-K",
+            "accn": "0001045810-26-000021",
+            "filed": "2026-02-25",
+            "start": "2024-01-29",
+            "end": "2025-01-26",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          },
+          "interest_expense": {
+            "ticker": "NVDA",
+            "issuer_cik": "0001045810",
+            "tag": "us-gaap:InterestExpenseNonoperating",
+            "val": 247000000,
+            "source_value": 247000000,
+            "unit": "USD",
+            "currency": "USD",
+            "form": "10-K",
+            "accn": "0001045810-26-000021",
+            "filed": "2026-02-25",
+            "start": "2024-01-29",
+            "end": "2025-01-26",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/0001045810-26-000021-index.html",
+            "scale": 0,
+            "source": "SEC Company Facts (base units)"
+          }
+        },
+        "reason": null,
+        "previous": null,
+        "direction": "not available (no compatible previous period)",
+        "risk_interpretation": "Operating income is at least reported interest expense; this is not a debt-service forecast."
+      }
+    }
+  },
+  "companyfacts_sha256": "c8d2deb79257bf637db44c1166c78aa5f344a138d9e9071ba49c532054ee6e6f",
+  "filing_history_sha256": "5f5b29ff6e37ea3c6c2a68efdfaeaf9bc18bbd719537cb74898b381916fe4cc6"
+}

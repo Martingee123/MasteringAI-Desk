@@ -30,6 +30,13 @@ def _table_period_header(text):
     if _period_header(text):
         return True
     cells = [cell.strip() for cell in text.split('|') if cell.strip()]
+    # EDGAR may split "Percentage / Change" over the month and year rows.
+    month_day = (r'(?:January|February|March|April|May|June|July|August|September|'
+                 r'October|November|December)\s+\d{1,2},?')
+    if (sum(bool(re.fullmatch(month_day, cell, re.I)) for cell in cells) >= 2
+            and all(re.fullmatch(month_day + r'|Percentage|Percent|%', cell, re.I)
+                    for cell in cells)):
+        return True
     quarter = r"Q[1-4](?:\s*'\s*\d{2}|\s+(?:19|20)\d{2})"
     comparison = r'Y/Y|YoY|Q/Q|QoQ|(?:%\s*)?change|[$%]'
     return bool(cells and any(re.fullmatch(quarter, cell, re.I) for cell in cells) and
@@ -53,9 +60,20 @@ def _bundles(rows, error_type):
     No character windows: a table is indivisible, as are wrapped paragraphs and
     referenced definition sections. Line numbers continue to refer to disk.
     """
-    lines = [r['text'] for r in rows]
+    # EDGAR layout spacers are visually empty. Normalize recognition only;
+    # selected evidence continues to use the original text and line numbers.
+    lines = [re.sub('[\u200b\ufeff]', '', r['text']) for r in rows]
     headings = [i for i, text in enumerate(lines) if _heading(text)]
     result = []
+    def wrapped_label(index):
+        # A label split before its value cells is part of the same table.
+        # Do not cross sentences, captions, or arbitrary numeric narrative.
+        text = lines[index].strip()
+        return (index + 1 < len(lines) and '|' in lines[index + 1]
+                and bool(text) and not re.search(r'[!?;]$|\d', text)
+                and (not text.endswith('.') or bool(re.search(r'\bCo\.$', text, re.I)))
+                and (text.isupper() or re.match(
+                    r'^(?:net earnings|current portion|net total debt)\b', text, re.I)))
     i = 0
     while i < len(rows):
         start = i
@@ -64,7 +82,7 @@ def _bundles(rows, error_type):
         if table:
             while i < len(rows) and (not lines[i].strip() or '|' in lines[i] or TABLE_UNIT.search(lines[i])
                                       or _table_period_header(lines[i]) or FOOTNOTE.search(lines[i])
-                                      or TABLE_QUALIFIER.fullmatch(lines[i])):
+                                      or TABLE_QUALIFIER.fullmatch(lines[i]) or wrapped_label(i)):
                 # A new caption/header after body rows starts another table.
                 if ((TABLE_UNIT.search(lines[i]) and not re.search(r'\d', lines[i])) or
                         _table_period_header(lines[i])) and any(
@@ -84,6 +102,8 @@ def _bundles(rows, error_type):
             while cursor >= 0 and (not lines[cursor].strip() or
                                    (TABLE_UNIT.search(lines[cursor]) and
                                     not re.search(r'\d', lines[cursor])) or
+                                   re.match(r'^The (?:purpose of this table\b|following table\b)',
+                                            lines[cursor], re.I) or
                                    TABLE_QUALIFIER.fullmatch(lines[cursor])):
                 indexes_prefix.add(cursor)
                 cursor -= 1
