@@ -10,7 +10,7 @@ Francesco Boscolo Sale, Martin Gee and Jose Antonio Jijon serve a long-term equi
 | Three-column saved-evidence evaluation | [CHECKPOINT-4-EVALUATION.md](CHECKPOINT-4-EVALUATION.md); latest completed NVDA components versus joined report; historical AMD comparison linked separately |
 | Client Recommendation | [CHECKPOINT-4-CLIENT-RECOMMENDATION.md](CHECKPOINT-4-CLIENT-RECOMMENDATION.md); saved NVDA Hold, historical dates and valuation limitations |
 | Decision Log | [CHECKPOINT-4-DECISION-LOG.md](CHECKPOINT-4-DECISION-LOG.md) |
-| Member contribution drafts | [CHECKPOINT-4-CONTRIBUTIONS.md](CHECKPOINT-4-CONTRIBUTIONS.md); all three require their authors' confirmation |
+| Member contribution descriptions | [CHECKPOINT-4-CONTRIBUTIONS.md](CHECKPOINT-4-CONTRIBUTIONS.md); each member's approval is confirmed as reported by the user |
 | Validation and reproducibility | [CHECKPOINT-4-VALIDATION.md](CHECKPOINT-4-VALIDATION.md) |
 | Safe staging and submission instructions | [CHECKPOINT-4-SUBMISSION.md](CHECKPOINT-4-SUBMISSION.md); approved package published in commit `fa40b5a`; no Brightspace submission is confirmed |
 | Curated review evidence | [evidence/checkpoint4/NVDA](evidence/checkpoint4/NVDA/README.md); byte-identical review subset, **not** a complete replay archive |
@@ -108,6 +108,6 @@ Earlier PANW and AMD/NVDA historical review records remain in [Checkpoint 3](CHE
 
 Use the external-network-blocked Python command and four JavaScript commands in [CHECKPOINT-4-VALIDATION.md](CHECKPOINT-4-VALIDATION.md). Node is needed for GUI tests, not for the Python GUI server. Current validation counts and the complete-run/review-subset boundary are recorded there.
 
-Follow [CHECKPOINT-4-SUBMISSION.md](CHECKPOINT-4-SUBMISSION.md) and its explicit path allowlist. Do not use blanket staging, force-add ignored runs, or include `.env`, caches, raw traffic, temporary screenshots or bulk presentations. Checkpoint 4 was committed as `fa40b5a` and the branch was pushed; Brightspace submission is not confirmed. Three member confirmations, human financial/document review, rubric review and an honest live-window eligibility decision remain required.
+Follow [CHECKPOINT-4-SUBMISSION.md](CHECKPOINT-4-SUBMISSION.md) and its explicit path allowlist. Do not use blanket staging, force-add ignored runs, or include `.env`, caches, raw traffic, temporary screenshots or bulk presentations. Checkpoint 4 was committed as `fa40b5a` and the branch was pushed; Brightspace submission is not confirmed. The three contribution descriptions have been confirmed by their respective members, as reported by the user. Human financial/document review, rubric review and an honest live-window eligibility decision remain required.
 
 AI assistance: OpenAI Codex. No fabricated member contribution, human sign-off, evaluation outcome, trading return or passing verification is asserted. This is an educational research tool, not personalized financial advice.

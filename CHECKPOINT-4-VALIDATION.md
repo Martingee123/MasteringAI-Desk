@@ -65,7 +65,7 @@ python -B -u one_desk.py --replay "runs/desk/NVDA_2026-12-03_12-40-51_629123"
 
 Replay validates saved output; it does not regenerate a model verdict or certify current investment conditions. The 22-file [review subset](evidence/checkpoint4/NVDA/README.md) cannot replay the 110-file original evidence contract. The [Product Manual](CHECKPOINT-4.md) explains a fresh clone's full-run transfer requirement.
 
-The table's mid-case and capitalization-detail omissions were verified against the actual final report and worksheet; they are disclosed, not normalized into a claimed pass on exhaustive report coverage. Contribution confirmations and official-rubric compliance remain human tasks. The expired CRM live-publication window remains unresolved by any test result.
+The table's mid-case and capitalization-detail omissions were verified against the actual final report and worksheet; they are disclosed, not normalized into a claimed pass on exhaustive report coverage. The contribution descriptions have been confirmed by their respective members, as reported by the user; official-rubric compliance remains a human task. The expired CRM live-publication window remains unresolved by any test result.
 
 ## December 6, 2026 package audit addendum
 

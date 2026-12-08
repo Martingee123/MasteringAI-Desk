@@ -4,9 +4,9 @@
 
 ## Package and known open requirements
 
-The [Product Manual](CHECKPOINT-4.md), [evaluation](CHECKPOINT-4-EVALUATION.md), [client recommendation](CHECKPOINT-4-CLIENT-RECOMMENDATION.md), [decision log](CHECKPOINT-4-DECISION-LOG.md), [member drafts](CHECKPOINT-4-CONTRIBUTIONS.md) and [validation](CHECKPOINT-4-VALIDATION.md) form the current documentation draft. A small [NVDA review subset](evidence/checkpoint4/NVDA/README.md) provides portable, original-byte sources; the large original run and bulk presentation exports remain excluded.
+The [Product Manual](CHECKPOINT-4.md), [evaluation](CHECKPOINT-4-EVALUATION.md), [client recommendation](CHECKPOINT-4-CLIENT-RECOMMENDATION.md), [decision log](CHECKPOINT-4-DECISION-LOG.md), [confirmed member contribution descriptions](CHECKPOINT-4-CONTRIBUTIONS.md) and [validation](CHECKPOINT-4-VALIDATION.md) form the current documentation draft. A small [NVDA review subset](evidence/checkpoint4/NVDA/README.md) provides portable, original-byte sources; the large original run and bulk presentation exports remain excluded.
 
-Before release, each member must review and confirm their own paragraph; the team must review the financial recommendation, evaluation and complete source diff; and a human must check the official Checkpoint 4 rubric, required evaluation coverage, submission channel and AI-disclosure policy. None of those reviews is assumed complete. There is no CRM report to publish: its stated 24-hour window expired, and no timely publication is claimed.
+Before release, retain the confirmed member descriptions as reported by the user; the team must review the financial recommendation, evaluation and complete source diff; and a human must check the official Checkpoint 4 rubric, required evaluation coverage, submission channel and AI-disclosure policy. None of those reviews is assumed complete. There is no CRM report to publish: its stated 24-hour window expired, and no timely publication is claimed.
 
 ## Inventory and allowed staging scope
 
@@ -55,7 +55,7 @@ Only after the human approves the staged contents, the exact proposed commit is:
 git commit -m "Prepare Team 9 Checkpoint 4 draft and verified NVDA review evidence"
 ```
 
-**This document does not authorize executing that command.** A draft commit must retain all pending-review labels if confirmations remain outstanding; it is not a final approved submission. Do not claim the code was newly authored by any particular member based on this commit.
+**This document does not authorize executing that command.** A draft commit must retain pending-review labels for any review items that remain outstanding; confirmed contribution descriptions do not make the package a final approved submission. Do not claim the code was newly authored by any particular member based on this commit.
 
 After a separate publication approval and confirmation of the intended remote/repository:
 

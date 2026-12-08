@@ -1,13 +1,13 @@
-# Checkpoint 4 Product Manual — Team 9 One Desk
+# One Desk Product Manual — Team 9
 
-**Submission draft · December 3, 2026 · Branch `feature/lseg-closes-reader`.**
-Prepared from existing working code and saved evidence. The submission deadline supplied by the team is December 3, 2026 at 11:59 PM America/New_York. Author confirmations, final human review and publication are pending. No new issuer workflow or provider request was made to prepare this draft. No official Checkpoint 4 rubric was found locally; the team must check this package against the actual rubric before submission.
+**Final-project working draft · December 8, 2026 · Team 9.**
+Prepared from existing working code and saved evidence. The final-project deadline is December 11, 2026 at 11:59 PM Eastern. Two required human audits, a teammate fresh-clone check and the presentation remain pending; the contribution descriptions have been confirmed by their respective members, as reported by the user. No new issuer workflow or provider request was made to update this manual. Requirements are summarized in the [official project page](https://cinderzhang.github.io/FIN67110-Fall2026/project.html), [grading page](https://cinderzhang.github.io/FIN67110-Fall2026/grading.html) and [audit checklist](https://cinderzhang.github.io/FIN67110-Fall2026/reference/audit-checklist.html).
 
 ## Client and investment objective
 
 Our documented client is a long-term equity investor seeking positive returns through disciplined stock selection, including U.S. companies that may trade below conservative estimates of fair value and overlooked spinoffs. One Desk organizes SEC evidence, deterministic financial calculations and a bounded investment consultation. It supports a decision; it does not establish investment returns, prove fair value or replace human judgment.
 
-The worked example is the completed NVIDIA run `NVDA_2026-12-03_12-40-51_629123`. Its saved Advisor recommendation is **Hold**. See the [client recommendation](CHECKPOINT-4-CLIENT-RECOMMENDATION.md), [three-column evaluation](CHECKPOINT-4-EVALUATION.md), [decision log](CHECKPOINT-4-DECISION-LOG.md), [contribution drafts](CHECKPOINT-4-CONTRIBUTIONS.md), [validation record](CHECKPOINT-4-VALIDATION.md) and [submission plan](CHECKPOINT-4-SUBMISSION.md).
+The worked example is the completed NVIDIA run `NVDA_2026-12-03_12-40-51_629123`. Its saved Advisor recommendation is **Hold**. See the [client recommendation](CHECKPOINT-4-CLIENT-RECOMMENDATION.md), [three-column evaluation](CHECKPOINT-4-EVALUATION.md), [decision log](CHECKPOINT-4-DECISION-LOG.md), [confirmed contribution descriptions](CHECKPOINT-4-CONTRIBUTIONS.md), [validation record](CHECKPOINT-4-VALIDATION.md) and [submission plan](CHECKPOINT-4-SUBMISSION.md).
 
 ## Installation and saved-report use
 
@@ -16,14 +16,14 @@ From the repository root in PowerShell, using Python 3.13 as tested:
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -B -u agent_team_ui.py
+python -B -u optimized_agent_team_ui.py
 ```
 
 Installing dependencies requires package access unless they are already installed or available in a local wheelhouse. The GUI binds to loopback, normally `http://127.0.0.1:8501`; `--port 0` selects an available port. Stop the server with Ctrl+C.
 
 On the existing demo machine, choose **Saved analyses**, select `NVDA_2026-12-03_12-40-51_629123`, then **Open saved report**. Do not press **Run Analysis** to review saved evidence. The GUI validates the saved run and exposes financial KPIs, compatible historical comparisons, separate verification layers, report tabs and PDF/Markdown/JSON downloads. Technical Appendix and Original Artifacts read saved structured records; original Markdown, comments, evidence IDs and full precision remain accessible through raw-text and technical-details panels. Saved model content is untrusted text; source links allow only validated HTTP/HTTPS URLs.
 
-The local completed run is [here](runs/desk/NVDA_2026-12-03_12-40-51_629123/desk_report.md). Its separate presentation edition is [here](presentations/NVDA_2026-12-03_12-40-51_629123_75cc84be388e/executive_report.pdf). These generated directories are deliberately excluded from the default staging plan.
+The complete local run and its separate presentation edition are machine-local generated artifacts and are deliberately excluded from the default staging plan. The [curated NVIDIA review subset](evidence/checkpoint4/NVDA/README.md) is the tracked source for the report and saved evidence described below; it is not the complete run.
 
 **Fresh-clone boundary:** the [curated review subset](evidence/checkpoint4/NVDA/README.md) is included for offline reading, source checks and comparison. It is not the full original run and cannot populate a validated completed GUI run or satisfy replay/continuation. To reproduce the interactive saved-run demonstration on another machine, obtain a separately approved, privately transferred copy of the complete original folder, with its original relative paths and bytes under `runs/desk/`. Transfer the existing presentation folder separately, or regenerate derivatives from the complete run. Do not rename the review subset into `runs/desk/`, edit hashes, or claim missing files were verified. Review a full archive for secrets and redistribution restrictions before sharing it.
 
@@ -45,10 +45,24 @@ Exports are source-bound derivatives; they never replace verified source reports
 
 Python fixes the order in `one_desk.py`:
 
-```text
-Seeker (screen input only) -> Selection -> Agent team -> Worksheet
--> Numeric Hook -> Final report assembly -> final Numeric Hook acceptance
+```mermaid
+flowchart LR
+  GUI[GUI launcher: optimized_agent_team_ui.py] --> OD[one_desk.py workflow]
+  OD --> SEC[SEC filings and XBRL facts]
+  OD --> PX[LSEG Workspace close reader]
+  OD --> SEEK[Seeker skill: screening only]
+  SEEK --> OD
+  SEC --> TEAM[Four specialist roles and Strategy Manager]
+  PX --> TEAM
+  TEAM --> VER[Independent source, numeric and semantic verification]
+  VER --> WS[Valuation Worksheet]
+  WS --> NH[Numeric Hook]
+  NH --> ASM[Final report assembly]
+  ASM --> NH2[Final Numeric Hook acceptance]
+  NH2 --> GUI
 ```
+
+The saved-report GUI reads validated artifacts; opening a saved report does not run this workflow.
 
 Ticker mode enters directly at Selection. The agent-team stage uses `DeskFlow` in `agent_team.py` for the seven deterministic SEC/data steps, three specialists, Strategy Manager review, at most one revision per affected owner with dependent Advisor reconciliation, compilation, and independent verification. No model chooses its successor or bypasses a mandatory gate. There are four primary agents; the independent Verifier is a verification component, not an added primary investment role.
 
@@ -67,7 +81,15 @@ Each specialist supplies one required sourced Insight, in its designated section
 
 The evidence catalog binds selected records to source files, line references and hashes. Ordinary specialist prose selects supplied evidence IDs; Python renders financial amounts from eligible records. A real citation alone does not establish that a claim is supported. Ambiguous, missing or incompatible inputs remain unavailable with reasons.
 
-Financial Health uses five defined indicators: current assets/current liabilities; (cash plus eligible current receivables)/current liabilities, excluding inventory and investments; same-period annual operating income/revenue; eligible current plus noncurrent carrying-value debt/equity; and annual operating income/interest expense. Prior/current comparisons require compatible periods and definitions. Unsupported financial-sector/unknown-SIC contexts, invalid denominators, missing inputs and other definition conflicts remain N/A. Annual debt/equity and quarterly Financial Health debt/equity are separate saved observations.
+Financial Health uses five defined indicators. Prior/current comparisons require compatible periods and definitions. Unsupported financial-sector/unknown-SIC contexts, invalid denominators, missing inputs and other definition conflicts remain N/A. Annual debt/equity and quarterly Financial Health debt/equity are separate saved observations.
+
+| Indicator | Definition used by the implementation | Period / boundary |
+| --- | --- | --- |
+| Current ratio | Current assets / current liabilities | Balance-sheet date; invalid or missing denominators produce N/A. |
+| Quick ratio | (Cash + eligible current receivables) / current liabilities | Excludes inventory and investments. |
+| Operating margin | Operating income / revenue | Same-period annual values for the annual indicator. |
+| Debt/equity | Eligible current plus noncurrent carrying-value debt / equity | Annual and quarterly observations are kept separate. |
+| Interest coverage | Operating income / interest expense | Annual values; missing or invalid inputs produce N/A. |
 
 ## LSEG integration and historical pricing
 
@@ -107,16 +129,90 @@ The [evaluation table](CHECKPOINT-4-EVALUATION.md) compares actual saved compone
 
 Material limits include unavailable PP&E-only FCF, absent peer benchmarks/quantitative market share, period-specific data gaps and fallible source/model interpretation. The Advisor's saved use of “premium” is an investment judgment; no verified peer-relative premium is established. Liquidity and spinoff-related inputs may be unavailable or not applicable. Frozen completion does not imply a current investment recommendation.
 
-The full original run is necessary for replay and the interactive completed dashboard. The curated subset supports reading only. Fresh model/Workspace reliability on another issuer is not demonstrated by fictional offline tests. Contribution authors must confirm their drafts. The official Checkpoint 4 rubric and required submission channel still require human review.
+The full original run is necessary for replay and the interactive completed dashboard. The curated subset supports reading only. Fresh model/Workspace reliability on another issuer is not demonstrated by offline tests. The contribution descriptions are confirmed by their respective members, as reported by the user. A teammate must still perform the required fresh-clone ready check; it is not claimed as passed here.
 
 ## Live-report publication and deadline truthfulness
 
-The separate [submission procedure](CHECKPOINT-4-SUBMISSION.md) preserves actual acceptance, completion and publication times. A run-start timestamp, local view timestamp or commit author date is not proof of public publication.
+A run-start timestamp, local view timestamp or commit author date is not proof of public publication. The pinned GitHub commit timestamp and accessible report link are the publication evidence used here.
 
 CRM accession **0001108524-26-000258** was accepted **2026-12-02 16:06:37 EST** (`2026-12-02T21:06:37.000Z`), verified in the immediately preceding pre-run check against [EDGAR submissions metadata](https://data.sec.gov/submissions/CIK0001108524.json). This offline draft transcribes that prior verified observation; it is not a newly downloaded SEC snapshot. Under the team's stated 24-hour rule, the deadline was **2026-12-03 16:06:37 EST**, already expired. **No timely Salesforce publication is claimed, and CRM was not launched.** The 11:59 PM checkpoint submission deadline does not extend that live window. Obtain an instructor exception or use an eligible filing under the actual course rules; never backdate a report.
 
-NVDA's November 17 filing and December 3 completed run likewise provide a historical demonstration, not a timely first-24-hour publication. If the rubric requires a timely live report, that requirement remains unmet without an instructor-approved alternative or exception.
+NVDA's November 17 filing and December 3 completed run likewise provide a historical demonstration, not a timely first-24-hour publication. The VEEV publication below satisfies the first-24-hour publication window; earlier CRM and historical NVDA records do not change that VEEV result.
 
 ## Authorship and review
 
-Documented roles come from the existing README/Checkpoint 3, not inferred commit authorship. The [member paragraphs](CHECKPOINT-4-CONTRIBUTIONS.md) are drafts requiring each named author's confirmation. OpenAI Codex assisted with implementation, testing and this documentation; no unrecorded member work, evaluation result or human review is invented.
+Documented roles come from the existing README/Checkpoint 3, not inferred commit authorship. The [member contribution descriptions](CHECKPOINT-4-CONTRIBUTIONS.md) have been reviewed and approved by each respective member, as reported by the user. OpenAI Codex assisted with implementation, testing and this documentation; no unrecorded member work, evaluation result or human review is invented.
+
+
+## Final-project requirements and live-record ledger
+
+The official project asks for five parts: the Desk, live record, human audits, Product Manual, and presentation. The live weeks are Weeks 4-7. This ledger records the available public Git evidence; "no qualifying publication located" does not claim that no private/local analysis was attempted. Commit timestamps are the publication-time evidence used here.
+
+| Required part | Evidence / current state |
+| --- | --- |
+| Desk | [Repository and README](https://github.com/Martingee123/MasteringAI-Desk/tree/32bf149fed3cc6dc685663aedca4b059c0eed455); teammate fresh-clone check pending. |
+| Live record | [VEEV publication](https://github.com/Martingee123/MasteringAI-Desk/tree/e867bef7b2f0a19f558f59f5ce0fcfa6f0281fb2/publications/VEEV_2026-12-04); one timely publication evidenced in this ledger. |
+| Human audits | Two audit records required; both remain pending below. |
+| Product Manual | This file; local edits require publication before the final linked version is current. |
+| Presentation | Team session and live presentation remain to be confirmed/completed. |
+
+| Course week and filing window | Company / ticker | SEC filing accession | Filing accepted (Eastern) | Git commit and timestamp (Eastern) | Public report permalink | Within 24 hours |
+| --- | --- | --- | --- | --- | --- | --- |
+| Week 4 - Nov 9-15 | No qualifying publication located in reviewed public Git record | Not recorded | Not recorded | Not recorded | - | No qualifying record evidenced |
+| Week 5 - Nov 16-22 | Palo Alto Networks / PANW | `0001327567-26-000030` | Nov 18, 2026 16:37:04 | `1b9d3113aa6d4911faee11b74960235b8820acb5` - Nov 22, 2026 17:16:01 | [Archived PANW report](https://github.com/Martingee123/MasteringAI-Desk/blob/1b9d3113aa6d4911faee11b74960235b8820acb5/evidence/lab09/PANW/verified_report.md) | **No** - commit was 4 days 38 minutes 57 seconds after acceptance |
+| Week 5 - Nov 16-22 | NVIDIA / NVDA | `0001045810-26-000088` | Nov 17, 2026 16:20:51 | `fa40b5a08a973b511968b4b22ce5cb6fc55ecc46` - Dec 6, 2026 19:40:02 | [Historical NVDA report](https://github.com/Martingee123/MasteringAI-Desk/blob/fa40b5a08a973b511968b4b22ce5cb6fc55ecc46/evidence/checkpoint4/NVDA/verified_report.md) | **No** - historical demonstration; published Dec 6 |
+| Week 6 - Nov 23-29 | No qualifying publication located in reviewed public Git record | Not recorded | Not recorded | Not recorded | - | No qualifying record evidenced |
+| Week 7 - Nov 30-Dec 6 | Veeva Systems / VEEV | `0001393052-26-000046` | Dec 3, 2026 16:05:19 | `e867bef7b2f0a19f558f59f5ce0fcfa6f0281fb2` - Dec 4, 2026 15:39:34 | [Published report and verification package](https://github.com/Martingee123/MasteringAI-Desk/tree/e867bef7b2f0a19f558f59f5ce0fcfa6f0281fb2/publications/VEEV_2026-12-04) | **Yes** - 25 minutes 45 seconds before deadline |
+
+VEEV's deadline was Dec 4, 2026 at 16:05:19 Eastern. The pinned commit timestamp and accessible GitHub report establish publication 25 minutes 45 seconds before that deadline. The preserved [`verification_summary.json`](publications/VEEV_2026-12-04/verification_summary.json) still says `PENDING_PUSH_AND_PUBLIC_ACCESS_CHECK`; this is stale pre-publication metadata. Its recorded machine-verification results remain historical results for that exact published report. They are not human audits and do not approve any later revised draft. The report SHA-256 remains bound to the published file; neither that report nor its verification record is changed here.
+
+## Client results and hit-rate status
+
+The available saved recommendations in the reviewed report set are NVIDIA's historical **Hold** and VEEV's published **Hold**. These are Investment Advisor judgments, not return forecasts. The repository does not provide a predeclared post-recommendation measurement horizon, complete follow-up prices, or a scored outcome for either recommendation. Therefore no hit rate or client investment return is established.
+
+| Report / ticker | Saved recommendation | Subsequent observed outcome in available evidence | Hit-rate outcome scored |
+| --- | --- | --- | --- |
+| Historical completed report - NVDA | Hold | No defined follow-up horizon or outcome measurement is recorded. | No |
+| Published completed report - VEEV | Hold | No defined follow-up horizon or outcome measurement is recorded. | No |
+
+For future measurement, define the forecast horizon and success rule before scoring, then apply it consistently to every eligible recommendation and record the outcome source and as-of date. Hit rate is recommendations meeting that predeclared rule divided by recommendations with complete eligible outcomes; unobserved cases cannot be counted as hits or silently dropped. Calculate a base rate using the same horizon, outcome rule and eligible population with a documented no-skill or unconditional reference. No such base-rate calculation is present. This report set lists two recommendations and zero scored outcomes; the sample is incomplete and insufficient to establish predictive performance.
+
+## Human audit records - pending
+
+Machine verification is not a human audit. The two required report audits have not yet been confirmed or completed. Complete one row per independently audited report using the official [audit checklist](https://cinderzhang.github.io/FIN67110-Fall2026/reference/audit-checklist.html). Record Wrong and Unsupported separately from Missing, cite source filings and link the saved audit. Do not copy Manager or Semantic Verifier results into these fields.
+
+| Audited report | Reviewer | Date | Wrong claims | Unsupported claims | Missing claims | Source filing | Audit permalink |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- |
+| **PENDING** - report to be assigned | Pending | Pending | Pending | Pending | Pending | Pending | Pending |
+| **PENDING** - report to be assigned | Pending | Pending | Pending | Pending | Pending | Pending | Pending |
+
+For each audit, review the checklist's eight 10-K claims, three earnings-release claims, every other number in the Financial Analyst section, the five-section template, and whether the recommendation uses a correctly audited cited number. This is a fill-in record, not evidence that either audit occurred.
+
+## Decision log: implementation choices, corrections and boundaries
+
+These entries distinguish implemented and tested behavior from known limits and proposed work. The [detailed decision log](CHECKPOINT-4-DECISION-LOG.md) records code references and rationale.
+
+| Decision / issue | Implemented response and evidence | Status / boundary |
+| --- | --- | --- |
+| Fixed orchestration and explicit joins | `one_desk.py` and `agent_team.py` order data, specialist roles, Manager review, bounded owner revision, Advisor reconciliation, independent verification, Worksheet, Numeric Hook and final assembly. | Implemented; saved replay and contract-test evidence is recorded in the validation document. A model cannot route around gates. |
+| Separate evidence, prices and financial calculations | SEC filing/accession contexts feed source-bound facts; LSEG close has exact instrument/currency and a strict pre-acceptance cutoff; Python computes eligible metrics. | Implemented; missing/conflicting data remains N/A. Workspace entitlement and live retrieval depend on the analysis machine/account. |
+| Fiscal-period/table-context parser edge case | `research_context.py` and `test_research_table_context.py` cover wrapped fiscal-period context and captions such as "percent of total," retaining table context instead of guessing a period. | Implemented and committed; focused parser tests were run for that publication. This is a parser correction, not a new financial conclusion. |
+| SEC fiscal-period matching | Facts are selected with dates, units, tags, forms and accessions; annual and quarterly contexts remain distinct and incompatible comparisons are rejected. | Implemented; period normalization cannot override filing context or source evidence. |
+| Unsupported peer-relative wording | The saved NVDA Advisor used "premium" without a supplied peer benchmark. The client recommendation and evaluation disclose this as Advisor judgment, not an established peer-relative fact. | This is a documented interpretation boundary, not a completed human audit or a changed financial input. A reviewer must assess whether the report wording is adequately supported. |
+| Semantic false positives and false negatives | Target metadata, response association, fiscal-period context, and numerical/source checks are handled as distinct checks. | Risk remains: semantic review may reject a supported paraphrase or miss subtle unsupported meaning. Human audits test coverage; machine outcomes do not establish completeness. |
+| Bounded human correction | A correction must stay within supplied evidence and authorized claim scope; it cannot alter frozen source files or turn a failed gate into approval. | Boundary; no unrecorded correction or verification pass is claimed. |
+| Missing financial data | Missing, incompatible or invalid denominator inputs remain N/A with a reason; deterministic PP&E-only FCF is not replaced by worksheet owner cash flow. | Implemented; N/A means unavailable under this extraction/definition, not zero or necessarily undisclosed by the issuer. |
+| What not to delegate to AI | Humans decide whether source lines support material claims, approve investment judgment, score outcomes, conduct audits, confirm their own contributions, and attest to publication timestamps. | AI may assist drafting and search; it cannot sign an audit/contribution statement or attest to a live-publication event. |
+| Statistical performance, broader adversarial tests and fresh clone | The saved artifact-consistency evaluation is not a profitability study or a clean-machine adoption test. | Proposed/pending; do not describe as executed. |
+
+## Team contributions - descriptions confirmed
+
+This table preserves the role descriptions in [CHECKPOINT-4-CONTRIBUTIONS.md](CHECKPOINT-4-CONTRIBUTIONS.md). The user reports that each respective member reviewed and approved their description. The confirmation applies to the description and does not add claims about hours or specific commits; no one may sign for another member.
+
+| Member | Confirmed role description (confirmation reported by user) | Confirmation status |
+| --- | --- | --- |
+| Francesco Boscolo Sale | One Desk & Orchestration Lead: joining the existing pipeline and agent team, fixed execution order, replay and final-report integration. | Confirmed by Francesco, as reported by the user. |
+| Martin Gee | Evaluation & Proposal Lead: three-column comparison, desk diagram, Checkpoint 3 documentation and evaluation of component-join changes. | Confirmed by Martin, as reported by the user. |
+| Jose Antonio Jijon | Skills & Evidence Lead: seeker, worksheet, Numeric Hook and filing/source verification. | Confirmed by Jose, as reported by the user. |
+
+OpenAI Codex assisted with implementation/debugging and documentation. Assistance and individual authorship must be disclosed under the course policy; confirmation of the descriptions does not infer hours or additional work from Git commit authorship.
