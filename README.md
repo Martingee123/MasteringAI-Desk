@@ -1,6 +1,6 @@
 # Team 9 One Desk — Checkpoint 4 draft
 
-Francesco Boscolo Sale, Martin Gee and Jose Antonio Jijon serve a long-term equity investor seeking disciplined, filing-supported decisions, including potentially undervalued U.S. companies and spinoffs. The active implementation is `one_desk.py` with a local GUI. This branch is `feature/lseg-closes-reader`; the package remains a **draft requiring human approval**, not a submitted or newly published report.
+Francesco Boscolo Sale, Martin Gee and Jose Antonio Jijon serve a long-term equity investor seeking disciplined, filing-supported decisions, including potentially undervalued U.S. companies and spinoffs. The interactive local GUI is launched with `optimized_agent_team_ui.py`; `one_desk.py` provides the workflow and command-line entry point. This branch is `feature/lseg-closes-reader`; the package remains a **draft requiring human approval** and is not a Brightspace submission.
 
 ## Checkpoint 4 package
 
@@ -12,18 +12,28 @@ Francesco Boscolo Sale, Martin Gee and Jose Antonio Jijon serve a long-term equi
 | Decision Log | [CHECKPOINT-4-DECISION-LOG.md](CHECKPOINT-4-DECISION-LOG.md) |
 | Member contribution drafts | [CHECKPOINT-4-CONTRIBUTIONS.md](CHECKPOINT-4-CONTRIBUTIONS.md); all three require their authors' confirmation |
 | Validation and reproducibility | [CHECKPOINT-4-VALIDATION.md](CHECKPOINT-4-VALIDATION.md) |
-| Safe staging and submission instructions | [CHECKPOINT-4-SUBMISSION.md](CHECKPOINT-4-SUBMISSION.md); nothing staged, committed, pushed or submitted by preparation |
+| Safe staging and submission instructions | [CHECKPOINT-4-SUBMISSION.md](CHECKPOINT-4-SUBMISSION.md); approved package published in commit `fa40b5a`; no Brightspace submission is confirmed |
 | Curated review evidence | [evidence/checkpoint4/NVDA](evidence/checkpoint4/NVDA/README.md); byte-identical review subset, **not** a complete replay archive |
 
 The deadline provided by the team is **December 3, 2026, 11:59 PM Eastern**. No official Checkpoint 4 rubric or submission-channel instructions were found locally; a teammate must check them before release. [Checkpoint 3](CHECKPOINT-3.md) and [historical Checkpoint 2](CHECKPOINT-2-HISTORICAL.md) remain historical records, not current launch instructions or current test-count claims.
 
 ## Install and launch
 
-From the repository root in PowerShell, using the tested Python 3.13 environment:
+### Fresh clone setup (Windows PowerShell)
+
+Install 64-bit Python 3.13.x and Git. Python 3.13 is supported by the pinned CrewAI dependency (>=3.10,<3.14) and is the version used for this project. From the cloned repository root:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Edit `.env` locally. Set `API_KEY` to a Purdue GenAI Studio key and `SEC_USER_AGENT` to a single-line team contact string containing a real email address. Keep `.env` private; Git ignores it. These values are required for a fresh full analysis, not for opening the GUI or reviewing saved files. See **LSEG setup** for optional Workspace configuration.
+
+Launch the GUI from the repository root:
+
+```powershell
 .\.venv\Scripts\python.exe -B -u optimized_agent_team_ui.py
 ```
 
@@ -33,7 +43,7 @@ If dependencies are already installed in the active environment, the exact launc
 python -B -u optimized_agent_team_ui.py
 ```
 
-Open the printed loopback address, normally `http://127.0.0.1:8501`. If that port is occupied, use `python -B -u optimized_agent_team_ui.py --port 0`. Stop with Ctrl+C. Installation requires package access unless dependencies/wheels are already available; this preparation made no installation or provider request.
+Open the printed loopback address, normally `http://127.0.0.1:8501`. If that port is occupied, use `.\.venv\Scripts\python.exe -B -u optimized_agent_team_ui.py --port 0`. Stop with Ctrl+C. Installing dependencies requires access to the configured Python package index; there is no checked-in offline wheel bundle or lock file. A fresh clone can open the GUI without provider credentials, but a new complete analysis also requires Purdue GenAI and SEC connectivity/configuration.
 
 This launcher preserves validated saved-report access and uses `fresh_research_context.py` for fresh Standard analyses, delegating to the existing One Desk workflow with reporting-period context retained. Restart the GUI with this command to activate it. Historical replay and continuation continue to use `one_desk.py` and their frozen contracts.
 
@@ -70,9 +80,11 @@ COMPLETED identifies an accepted verified report. REVIEW_REQUIRED provides a sep
 
 The existing factor check remains owned by the team: factors, directions and weights are fixed in `spinoff_factors.txt`; sparse saved observations do not establish statistical significance or returns. Financial Health retains its five deterministic definitions, source/period checks and N/A handling. Deterministic PP&E-only FCF remains distinct from worksheet owner cash flow and broader productive-asset spending.
 
-## Configuration and live commands — not needed for saved review
+## LSEG setup and live commands — not needed for saved review
 
-Live operation uses a private ignored `.env`: `API_KEY`, `SEC_USER_AGENT`, optional `LSEG_APP_KEY`, and optional `CLOSES_FILE`. Never publish values. Workspace Desktop must be signed in for LSEG access. Exact primary-listing RIC/currency checks, unadjusted closes and strict pre-filing selection apply. Missing reliable data remains unavailable; no hardcoded ticker mapping is substituted.
+Live operation reads configuration from `.env` in the repository root. `API_KEY` is the Purdue GenAI Studio bearer key; the endpoint and model are fixed in `research_roles.py`. `SEC_USER_AGENT` must be a single-line contact string with a real email address. Never publish either value.
+
+For live LSEG pricing, install LSEG Workspace Desktop on the analysis computer, sign in with an account entitled to the required pricing data, and configure a Workspace app key as `LSEG_APP_KEY`. The application uses the local `desktop.workspace` session; Workspace Desktop must be running and signed in. Entitlements and instrument coverage depend on the account. As an optional fallback, set `CLOSES_FILE` to a local Workspace Lite Excel export containing `Instrument`, `Date` and `Price Close` columns. Relative paths resolve from the repository root; the export itself is machine-local and is not included in Git. Exact primary-listing RIC/currency checks, unadjusted closes and strict pre-filing selection apply. Missing reliable data remains unavailable; no hardcoded ticker mapping is substituted.
 
 These are reference commands only; do not run them during saved review or without authorization:
 
@@ -88,7 +100,7 @@ Continuation can make the existing worksheet model call; it is not an offline re
 
 ## Live-window disclosure
 
-The immediately preceding pre-run audit verified CRM accession 0001108524-26-000258 at **2026-12-02 16:06:37 EST** in EDGAR submissions metadata. The team's stated 24-hour deadline was **2026-12-03 16:06:37 EST**, now expired. **CRM was not launched and no timely Salesforce publication is claimed.** This offline preparation does not re-fetch metadata. The 11:59 PM checkpoint submission deadline is separate. Obtain an instructor decision/exception or another eligible filing under the actual rules; do not backdate publication.
+The immediately preceding pre-run audit verified CRM accession 0001108524-26-000258 at **2026-12-02 16:06:37 EST** in EDGAR submissions metadata. The team's stated 24-hour deadline was **2026-12-03 16:06:37 EST**. **CRM was not launched and no timely Salesforce publication is claimed.** A separate verified VEEV report was published in [commit `e867bef`](https://github.com/Martingee123/MasteringAI-Desk/commit/e867bef7b2f0a19f558f59f5ce0fcfa6f0281fb2); this note does not establish its filing-to-publication interval. The earlier CRM finding applies only to CRM. Confirm eligibility from the applicable rule and source timestamps rather than inferring it from this historical note.
 
 Earlier PANW and AMD/NVDA historical review records remain in [Checkpoint 3](CHECKPOINT-3.md). They do not establish this checkpoint's live-window compliance. Original NVDA completion, source provenance and investment conclusions are not changed by documentation or presentation work.
 
@@ -96,6 +108,6 @@ Earlier PANW and AMD/NVDA historical review records remain in [Checkpoint 3](CHE
 
 Use the external-network-blocked Python command and four JavaScript commands in [CHECKPOINT-4-VALIDATION.md](CHECKPOINT-4-VALIDATION.md). Node is needed for GUI tests, not for the Python GUI server. Current validation counts and the complete-run/review-subset boundary are recorded there.
 
-Follow [CHECKPOINT-4-SUBMISSION.md](CHECKPOINT-4-SUBMISSION.md) and its explicit path allowlist. Do not use blanket staging, force-add ignored runs, or include `.env`, caches, raw traffic, temporary screenshots or bulk presentations. No commit, push or course submission is authorized by this draft. Three member confirmations, human financial/document review, rubric review and an honest live-window eligibility decision remain required.
+Follow [CHECKPOINT-4-SUBMISSION.md](CHECKPOINT-4-SUBMISSION.md) and its explicit path allowlist. Do not use blanket staging, force-add ignored runs, or include `.env`, caches, raw traffic, temporary screenshots or bulk presentations. Checkpoint 4 was committed as `fa40b5a` and the branch was pushed; Brightspace submission is not confirmed. Three member confirmations, human financial/document review, rubric review and an honest live-window eligibility decision remain required.
 
 AI assistance: OpenAI Codex. No fabricated member contribution, human sign-off, evaluation outcome, trading return or passing verification is asserted. This is an educational research tool, not personalized financial advice.

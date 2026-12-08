@@ -23,7 +23,16 @@ TABLE_UNIT = re.compile(UNIT.pattern + r'|\(\s*\$M\s*\)|\(\s*millions\b', re.I)
 PERCENT_TABLE_CAPTION = re.compile(
     r'\b(?:expressed|shown|presented) as (?:a )?percentage(?:s)? of revenue\b|'
     r'\b(?:expresses|shows|presents?)\b.{0,100}\bpercentage(?:s)? of revenue\b|'
-    r'\b(?:all amounts|items) (?:are )?percentages? of revenue\b', re.I)
+    r'\b(?:all amounts|items) (?:are )?percentages? of revenue\b|'
+    r'(?:^|\s)%\s*of\s*(?:total|revenue)\b', re.I)
+
+
+def _wrapped_period_continuation(previous, current):
+    """Recognize a filing period date split after its month name."""
+    month = (r'(?:January|February|March|April|May|June|July|August|September|'
+             r'October|November|December)')
+    return bool(re.search(r'\b(?:ended|ending)\b.*\b' + month + r'\s*$', previous, re.I)
+                and re.fullmatch(r'\s*\d{1,2},?\s+(?:19|20)\d{2}\s*', current))
 
 
 def _table_period_header(text):
@@ -82,7 +91,8 @@ def _bundles(rows, error_type):
         if table:
             while i < len(rows) and (not lines[i].strip() or '|' in lines[i] or TABLE_UNIT.search(lines[i])
                                       or _table_period_header(lines[i]) or FOOTNOTE.search(lines[i])
-                                      or TABLE_QUALIFIER.fullmatch(lines[i]) or wrapped_label(i)):
+                                      or TABLE_QUALIFIER.fullmatch(lines[i]) or wrapped_label(i)
+                                      or _wrapped_period_continuation(lines[i-1], lines[i])):
                 # A new caption/header after body rows starts another table.
                 if ((TABLE_UNIT.search(lines[i]) and not re.search(r'\d', lines[i])) or
                         _table_period_header(lines[i])) and any(
@@ -122,8 +132,13 @@ def _bundles(rows, error_type):
         if table:
             # Only this table's caption/rows can supply its units and columns.
             units = [n for n in set(range(start, i)) | indexes_prefix if TABLE_UNIT.search(lines[n])]
+            wrapped_periods = [n for n in range(start + 1, i)
+                               if _wrapped_period_continuation(lines[n-1], lines[n])]
             periods = [n for n in set(range(start, i)) | indexes_prefix if _table_period_header(lines[n]) or
                        (TABLE_UNIT.search(lines[n]) and len(re.findall(r'\b(?:19|20)\d{2}\b', lines[n])) >= 2)]
+            if wrapped_periods:
+                periods.extend(wrapped_periods)
+                indexes.update(index for n in wrapped_periods for index in (n-1, n))
             indexes.update(units[-1:]); indexes.update(periods[-1:])
             scales=set(re.findall(r'\b(?:thousands|millions|billions|trillions)\b',
                                   '\n'.join(lines[n] for n in units), re.I))
@@ -139,7 +154,8 @@ def _bundles(rows, error_type):
                 monetary = any('|' in lines[n] and re.search(r'\d', lines[n]) and
                                re.search(r'^\s*(?:total\s+)?revenues?\b|^\s*net sales\b', lines[n], re.I)
                                for n in range(start, i))
-                percent_only = any(PERCENT_TABLE_CAPTION.search(lines[n]) for n in indexes_prefix) and not any(
+                percent_only = any(PERCENT_TABLE_CAPTION.search(lines[n])
+                                   for n in set(range(start, i)) | indexes_prefix) and not any(
                     '$' in lines[n] or re.search(r'\b(?:USD|EUR|GBP|CAD|AUD|JPY)\b', lines[n], re.I)
                     for n in range(start, i))
                 if not units and not percent_only and (monetary or not any(re.search(r'per.share|\bEPS\b', lines[n], re.I) for n in range(start, i))):

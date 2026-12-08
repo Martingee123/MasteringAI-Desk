@@ -111,6 +111,24 @@ class ResearchTableContextTests(unittest.TestCase):
         rows = research_rows(*lines)
         self.assertEqual([], _bundles(rows, PlanningError)[0][3])
 
+    def test_wrapped_month_day_year_period_stays_with_guidance_table(self):
+        lines = ['(In millions)',
+                 '| | Outlook for Three Months Ended January',
+                 '30, 2027',
+                 'GAAP net revenue | | $3,900 +/- 5%']
+        rows = research_rows(*lines)
+        bundle = next(row for row in _bundles(rows, PlanningError)
+                      if any('GAAP net revenue' in rows[n]['text'] for n in row[2]))
+        self.assertEqual([], bundle[3])
+        self.assertTrue({1, 2} <= bundle[2])
+
+    def test_percent_of_total_caption_supplies_nonmonetary_table_unit(self):
+        lines = ['| | Three Months Ended |',
+                 'Revenue by End Market % of Total | | October 31, 2026 | August 1, 2026',
+                 'Data center | | 84 | % | | 79 | %']
+        rows = research_rows(*lines)
+        self.assertEqual([], _bundles(rows, PlanningError)[0][3])
+
 
 class SemanticTableContextTests(unittest.TestCase):
     def _context(self, lines, anchor, period='2026-01-25'):
