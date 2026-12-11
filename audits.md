@@ -4,6 +4,24 @@ FIN 67110 - Mastering AI for Finance
 
 **Ready Check: NOT YET PERFORMED.**
 
+## Fresh-clone reproducibility test
+
+On December 11, 2026, Francesco tested a fresh clone on a clean Windows virtual machine using Python 3.13. The results were reported as follows:
+
+| Check | Result |
+| --- | --- |
+| Git clone | PASS |
+| Dependency installation | PASS |
+| Main environment pip check | PASS |
+| LSEG environment pip check | PASS |
+| GUI startup | PASS |
+| Seeker | PASS |
+| Selection | PASS |
+| Agent Team | BLOCKED - provider ConnectTimeout |
+| Final report generation | NOT COMPLETED |
+
+TCP connectivity to the Purdue gateway `genai.rcac.purdue.edu:443` failed from both the virtual machine and the development PC. Installation and application startup reproducibility were demonstrated; end-to-end report generation remains unverified in the fresh-clone environment. The Ready Check is not claimed as passed.
+
 ## Methodology and review status
 
 The audit worksheets compare the cited research reports with the saved 10-K, 10-Q, earnings release, and available price provenance. They distinguish reported values from calculations and investment judgments; saved machine-verification marks are not a substitute for human review. Reviewer Francesco recorded 12/11/2026 and FINISH in both worksheets. VEEV retains two findings marked REQUIRES REVIEW; NVIDIA identifies an FCF limitation requiring clarification. The NVIDIA qualitative section's introductory text still says decisions are pending, although its table now contains recorded decisions.

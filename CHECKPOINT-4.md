@@ -1,13 +1,13 @@
 # One Desk Product Manual — Team 9
 
 **Final-project working draft · December 8, 2026 · Team 9.**
-Prepared from existing working code and saved evidence. The final-project deadline is December 11, 2026 at 11:59 PM Eastern. Two required human audits, a teammate fresh-clone check and the presentation remain pending; the contribution descriptions have been confirmed by their respective members, as reported by the user. No new issuer workflow or provider request was made to update this manual. Requirements are summarized in the [official project page](https://cinderzhang.github.io/FIN67110-Fall2026/project.html), [grading page](https://cinderzhang.github.io/FIN67110-Fall2026/grading.html) and [audit checklist](https://cinderzhang.github.io/FIN67110-Fall2026/reference/audit-checklist.html).
+Prepared from existing working code and saved evidence. The final-project deadline is December 11, 2026 at 11:59 PM Eastern. The published human audits retain unresolved findings; a fresh-clone test reached a provider timeout, and presentation completion is not established by a published session record; the contribution descriptions have been confirmed by their respective members, as reported by the user. No new issuer workflow or provider request was made to update this manual. Requirements are summarized in the [official project page](https://cinderzhang.github.io/FIN67110-Fall2026/project.html), [grading page](https://cinderzhang.github.io/FIN67110-Fall2026/grading.html) and [audit checklist](https://cinderzhang.github.io/FIN67110-Fall2026/reference/audit-checklist.html).
 
 ## Client and investment objective
 
 Our documented client is a long-term equity investor seeking positive returns through disciplined stock selection, including U.S. companies that may trade below conservative estimates of fair value and overlooked spinoffs. One Desk organizes SEC evidence, deterministic financial calculations and a bounded investment consultation. It supports a decision; it does not establish investment returns, prove fair value or replace human judgment.
 
-The worked example is the completed NVIDIA run `NVDA_2026-12-03_12-40-51_629123`. Its saved Advisor recommendation is **Hold**. See the [client recommendation](CHECKPOINT-4-CLIENT-RECOMMENDATION.md), [three-column evaluation](CHECKPOINT-4-EVALUATION.md), [decision log](CHECKPOINT-4-DECISION-LOG.md), [confirmed contribution descriptions](CHECKPOINT-4-CONTRIBUTIONS.md), [validation record](CHECKPOINT-4-VALIDATION.md) and [submission plan](CHECKPOINT-4-SUBMISSION.md).
+The worked example is the completed NVIDIA run `NVDA_2026-12-03_12-40-51_629123`. Its saved Advisor recommendation is **Hold**. See the [README](README.md), [Financial Health definitions](#sec-evidence-and-deterministic-financial-definitions), [human audits](audits.md), [client recommendation](CHECKPOINT-4-CLIENT-RECOMMENDATION.md), [three-column evaluation](CHECKPOINT-4-EVALUATION.md), [decision log](CHECKPOINT-4-DECISION-LOG.md), [confirmed contribution descriptions](CHECKPOINT-4-CONTRIBUTIONS.md), [validation record](CHECKPOINT-4-VALIDATION.md) and [submission plan](CHECKPOINT-4-SUBMISSION.md).
 
 ## Installation and saved-report use
 
@@ -16,10 +16,10 @@ From the repository root in PowerShell, using Python 3.13 as tested:
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-python -B -u optimized_agent_team_ui.py
+.\.venv\Scripts\python.exe -B -u optimized_agent_team_ui.py
 ```
 
-Installing dependencies requires package access unless they are already installed or available in a local wheelhouse. The GUI binds to loopback, normally `http://127.0.0.1:8501`; `--port 0` selects an available port. Stop the server with Ctrl+C.
+For live LSEG Workspace pricing, install the separate LSEG environment as described in the [README](README.md#fresh-clone-setup-windows-powershell). Installing dependencies requires package access unless they are already installed or available in a local wheelhouse. The GUI binds to loopback, normally `http://127.0.0.1:8501`; `--port 0` selects an available port. Stop the server with Ctrl+C.
 
 On the existing demo machine, choose **Saved analyses**, select `NVDA_2026-12-03_12-40-51_629123`, then **Open saved report**. Do not press **Run Analysis** to review saved evidence. The GUI validates the saved run and exposes financial KPIs, compatible historical comparisons, separate verification layers, report tabs and PDF/Markdown/JSON downloads. Technical Appendix and Original Artifacts read saved structured records; original Markdown, comments, evidence IDs and full precision remain accessible through raw-text and technical-details panels. Saved model content is untrusted text; source links allow only validated HTTP/HTTPS URLs.
 
@@ -129,7 +129,7 @@ The [evaluation table](CHECKPOINT-4-EVALUATION.md) compares actual saved compone
 
 Material limits include unavailable PP&E-only FCF, absent peer benchmarks/quantitative market share, period-specific data gaps and fallible source/model interpretation. The Advisor's saved use of “premium” is an investment judgment; no verified peer-relative premium is established. Liquidity and spinoff-related inputs may be unavailable or not applicable. Frozen completion does not imply a current investment recommendation.
 
-The full original run is necessary for replay and the interactive completed dashboard. The curated subset supports reading only. Fresh model/Workspace reliability on another issuer is not demonstrated by offline tests. The contribution descriptions are confirmed by their respective members, as reported by the user. A teammate must still perform the required fresh-clone ready check; it is not claimed as passed here.
+The full original run is necessary for replay and the interactive completed dashboard. The curated subset supports reading only. Fresh model/Workspace reliability on another issuer is not demonstrated by offline tests. The contribution descriptions are confirmed by their respective members, as reported by the user. The December 11 fresh-clone test demonstrated installation and GUI startup but stopped at Agent Team with a provider ConnectTimeout; end-to-end report generation remains unverified. The Ready Check is not claimed as passed. See the [test record](audits.md#fresh-clone-reproducibility-test).
 
 ## Live-report publication and deadline truthfulness
 
@@ -150,11 +150,11 @@ The official project asks for five parts: the Desk, live record, human audits, P
 
 | Required part | Evidence / current state |
 | --- | --- |
-| Desk | [Repository and README](https://github.com/Martingee123/MasteringAI-Desk/tree/32bf149fed3cc6dc685663aedca4b059c0eed455); teammate fresh-clone check pending. |
+| Desk | [Repository and README](https://github.com/Martingee123/MasteringAI-Desk/tree/29237c1b95b4fce0517532f981c3d900aedfda93); fresh-clone installation and GUI startup passed; report generation remains unverified after a provider timeout. |
 | Live record | [VEEV publication](https://github.com/Martingee123/MasteringAI-Desk/tree/e867bef7b2f0a19f558f59f5ce0fcfa6f0281fb2/publications/VEEV_2026-12-04); one timely publication evidenced in this ledger. |
-| Human audits | Two audit records required; both remain pending below. |
-| Product Manual | This file; local edits require publication before the final linked version is current. |
-| Presentation | Team session and live presentation remain to be confirmed/completed. |
+| Human audits | [VEEV and NVIDIA human audits](audits.md); VEEV has two open findings and NVIDIA live-audit eligibility remains unconfirmed. |
+| Product Manual | This file and its linked supporting documentation. |
+| Presentation | December 8, 2026 session date supplied by the user; a published session-completion record was not located. |
 
 | Course week and filing window | Company / ticker | SEC filing accession | Filing accepted (Eastern) | Git commit and timestamp (Eastern) | Public report permalink | Within 24 hours |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -177,16 +177,16 @@ The available saved recommendations in the reviewed report set are NVIDIA's hist
 
 For future measurement, define the forecast horizon and success rule before scoring, then apply it consistently to every eligible recommendation and record the outcome source and as-of date. Hit rate is recommendations meeting that predeclared rule divided by recommendations with complete eligible outcomes; unobserved cases cannot be counted as hits or silently dropped. Calculate a base rate using the same horizon, outcome rule and eligible population with a documented no-skill or unconditional reference. No such base-rate calculation is present. This report set lists two recommendations and zero scored outcomes; the sample is incomplete and insufficient to establish predictive performance.
 
-## Human audit records - pending
+## Human audit records
 
-Machine verification is not a human audit. The two required report audits have not yet been confirmed or completed. Complete one row per independently audited report using the official [audit checklist](https://cinderzhang.github.io/FIN67110-Fall2026/reference/audit-checklist.html). Record Wrong and Unsupported separately from Missing, cite source filings and link the saved audit. Do not copy Manager or Semantic Verifier results into these fields.
+Machine verification is not a human audit. The [human audit index](audits.md) links the reviewer records, source filings, counts and remaining limitations. Both records name Francesco and the date 12/11/2026.
 
-| Audited report | Reviewer | Date | Wrong claims | Unsupported claims | Missing claims | Source filing | Audit permalink |
-| --- | --- | --- | ---: | ---: | ---: | --- | --- |
-| **PENDING** - report to be assigned | Pending | Pending | Pending | Pending | Pending | Pending | Pending |
-| **PENDING** - report to be assigned | Pending | Pending | Pending | Pending | Pending | Pending | Pending |
+| Audited report | Wrong | Unsupported | Core checklist Missing | Remaining limitations |
+| --- | ---: | ---: | ---: | --- |
+| [VEEV](FINAL-HUMAN-AUDIT-VEEV.md) | 0 | 1 | 4 | Two qualitative findings require review; two Financial Health indicators are unavailable. |
+| [NVIDIA](FINAL-HUMAN-AUDIT-NVDA.md) | 0 | 1 | 4 | Historical report; second live-audit eligibility unconfirmed. The FCF data-availability explanation requires clarification. |
 
-For each audit, review the checklist's eight 10-K claims, three earnings-release claims, every other number in the Financial Analyst section, the five-section template, and whether the recommendation uses a correctly audited cited number. This is a fill-in record, not evidence that either audit occurred.
+These counts reflect the recorded human decisions, not model verification. VEEV's error count is a minimum because open findings could change it. See the audit index for Not in filings classifications and additional omissions.
 
 ## Decision log: implementation choices, corrections and boundaries
 
@@ -198,12 +198,12 @@ These entries distinguish implemented and tested behavior from known limits and 
 | Separate evidence, prices and financial calculations | SEC filing/accession contexts feed source-bound facts; LSEG close has exact instrument/currency and a strict pre-acceptance cutoff; Python computes eligible metrics. | Implemented; missing/conflicting data remains N/A. Workspace entitlement and live retrieval depend on the analysis machine/account. |
 | Fiscal-period/table-context parser edge case | `research_context.py` and `test_research_table_context.py` cover wrapped fiscal-period context and captions such as "percent of total," retaining table context instead of guessing a period. | Implemented and committed; focused parser tests were run for that publication. This is a parser correction, not a new financial conclusion. |
 | SEC fiscal-period matching | Facts are selected with dates, units, tags, forms and accessions; annual and quarterly contexts remain distinct and incompatible comparisons are rejected. | Implemented; period normalization cannot override filing context or source evidence. |
-| Unsupported peer-relative wording | The saved NVDA Advisor used "premium" without a supplied peer benchmark. The client recommendation and evaluation disclose this as Advisor judgment, not an established peer-relative fact. | This is a documented interpretation boundary, not a completed human audit or a changed financial input. A reviewer must assess whether the report wording is adequately supported. |
+| Unsupported peer-relative wording | The saved NVDA Advisor used "premium" without a supplied peer benchmark. The client recommendation and evaluation disclose this as Advisor judgment, not an established peer-relative fact. | The human audit classifies the qualitative premium characterization as unsupported; the numerical P/E calculation is not classified as wrong. |
 | Semantic false positives and false negatives | Target metadata, response association, fiscal-period context, and numerical/source checks are handled as distinct checks. | Risk remains: semantic review may reject a supported paraphrase or miss subtle unsupported meaning. Human audits test coverage; machine outcomes do not establish completeness. |
 | Bounded human correction | A correction must stay within supplied evidence and authorized claim scope; it cannot alter frozen source files or turn a failed gate into approval. | Boundary; no unrecorded correction or verification pass is claimed. |
 | Missing financial data | Missing, incompatible or invalid denominator inputs remain N/A with a reason; deterministic PP&E-only FCF is not replaced by worksheet owner cash flow. | Implemented; N/A means unavailable under this extraction/definition, not zero or necessarily undisclosed by the issuer. |
 | What not to delegate to AI | Humans decide whether source lines support material claims, approve investment judgment, score outcomes, conduct audits, confirm their own contributions, and attest to publication timestamps. | AI may assist drafting and search; it cannot sign an audit/contribution statement or attest to a live-publication event. |
-| Statistical performance, broader adversarial tests and fresh clone | The saved artifact-consistency evaluation is not a profitability study or a clean-machine adoption test. | Proposed/pending; do not describe as executed. |
+| Statistical performance, broader adversarial tests and fresh clone | The saved artifact-consistency evaluation is not a profitability study. | Fresh-clone installation and startup passed; the live workflow stopped at Agent Team with a provider timeout. Broader adversarial tests and end-to-end completion remain unverified. |
 
 ## Team contributions - descriptions confirmed
 
