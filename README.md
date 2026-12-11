@@ -29,6 +29,17 @@ python -m venv .venv
 Copy-Item .env.example .env
 ```
 
+For LSEG Workspace pricing, install its SDK in a separate Python 3.13 environment (the two SDKs require incompatible HTTPX versions):
+
+```powershell
+python -m venv .venv-lseg
+.\.venv-lseg\Scripts\python.exe -m pip install -r requirements-lseg.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv-lseg\Scripts\python.exe -m pip check
+```
+
+The application automatically uses `.venv-lseg` for the existing Workspace reader. To locate it elsewhere, set `ONE_DESK_LSEG_PYTHON` to that environment's Python executable before launching One Desk. The two environments must not be combined. Without the optional LSEG environment, Workspace pricing is unavailable unless the SDK is already compatible with the active interpreter; the existing `CLOSES_FILE` fallback remains available.
+
 Edit `.env` locally. Set `API_KEY` to a Purdue GenAI Studio key and `SEC_USER_AGENT` to a single-line team contact string containing a real email address. Keep `.env` private; Git ignores it. These values are required for a fresh full analysis, not for opening the GUI or reviewing saved files. See **LSEG setup** for optional Workspace configuration.
 
 Launch the GUI from the repository root:

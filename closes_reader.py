@@ -253,8 +253,11 @@ def select_filing_close(ticker, filed, expected_currency=None, *, lseg_reader=No
     reader = lseg_reader
     if reader is None:
         try:
-            from lseg_closes_reader import LSEGClosesReader
-            reader = LSEGClosesReader()
+            from lseg_process_reader import isolated_reader
+            reader = isolated_reader()
+            if reader is None:
+                from lseg_closes_reader import LSEGClosesReader
+                reader = LSEGClosesReader()
         except Exception as exc:
             category = getattr(exc, "category", "LSEG_CONFIGURATION_UNAVAILABLE")
             attempts.append({"source": "LSEG", "status": "unavailable", "category": category,

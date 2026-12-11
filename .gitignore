@@ -35,3 +35,7 @@ spinoff_runs/registry.json
 spinoff_runs/*.lock
 spinoff_runs/*.tmp
 runs/
+
+# Local Python environments
+.venv/
+.venv-lseg/
