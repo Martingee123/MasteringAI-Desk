@@ -61,7 +61,7 @@ vm.runInThisContext(fs.readFileSync('ui/app.js','utf8'));
   await loadReports('a'.repeat(32),'saved-reports');
   const dashboard = nodes.get('dashboard');
   assert.equal(dashboard.hidden,false);
-  assert.match(dashboard.textContent,/SAVED ADVISOR JUDGMENTHold/);
+  assert.match(dashboard.textContent,/INVESTMENT RECOMMENDATIONHold/);
   assert.match(dashboard.textContent,/Not a live market quote/);
   assert.match(dashboard.textContent,/Annual-EPS P\/E/);
   assert.equal(children(dashboard).filter(x=>x.className==='metric-card').length,5);
@@ -112,7 +112,7 @@ vm.runInThisContext(fs.readFileSync('ui/app.js','utf8'));
   assert.match(nodes.get('correction-result').textContent,/Estimated later model requests: 4/);
   assert.match(nodes.get('correction-result').textContent,/no model call was made/i);
   assert.ok(!dashboard.textContent.includes('UNSUPPORTED FORECAST'));
-  assert.ok(!dashboard.textContent.includes('SAVED ADVISOR JUDGMENT'));
+  assert.ok(!dashboard.textContent.includes('INVESTMENT RECOMMENDATION'));
   assert.match(nodes.get('diagnostic-report').textContent,/UNAPPROVED Buy/);
   // Genuine failure clears every previous financial panel and downloadable draft.
   render({status:'failed',error:'Sanitized technical failure',stages:[]});
@@ -133,7 +133,7 @@ vm.runInThisContext(fs.readFileSync('ui/app.js','utf8'));
   assert.match(dashboard.textContent,/Comparable evidence unavailable/);
   assert.equal(children(dashboard).some(x=>x.tag==='meter'),false);
   render({status:'failed',approval_blocked:true,error:'Independent verification unresolved',stages:[]});
-  assert.equal(nodes.get('status').textContent,'Analysis completed — Review required');
+  assert.equal(nodes.get('status').textContent,'FAILED');
   assert.match(nodes.get('status').title,/failed/);
   render({status:'failed',error:'Technical API failure',stages:[]});
   assert.equal(nodes.get('status').textContent,'FAILED');
@@ -144,7 +144,7 @@ vm.runInThisContext(fs.readFileSync('ui/app.js','utf8'));
   assert.match(dashboard.textContent,/Missing inputs and limitations/);
   assert.match(dashboard.textContent,/Unsupported financial claim/);
   assert.match(dashboard.textContent,/REVIEW_REQUIRED/);
-  assert.ok(!dashboard.textContent.includes('SAVED ADVISOR JUDGMENT'));
+  assert.ok(!dashboard.textContent.includes('INVESTMENT RECOMMENDATION'));
   renderDashboard({status:'REVIEW_REQUIRED',analysis_notices:[{section:'Overview',blocking:true,
     explanation:'Two findings affect this field.',field:'sections["Overview"][0].text',
     raw_findings:[{explanation:'Original <script>alert(1)</script> finding'},
@@ -153,7 +153,7 @@ vm.runInThisContext(fs.readFileSync('ui/app.js','utf8'));
   assert.match(dashboard.textContent,/Original <script>alert\(1\)<\/script> finding/);
   assert.equal(children(dashboard).some(x=>x.tag==='script'),false);
   renderDashboard({recommendation:'Buy'});
-  assert.ok(!dashboard.textContent.includes('SAVED ADVISOR JUDGMENT'));
+  assert.ok(!dashboard.textContent.includes('INVESTMENT RECOMMENDATION'));
   assert.match(dashboard.textContent,/Analysis incomplete/);
   console.log('Dashboard GUI contracts passed: completed, review, failure, charts, tabs, downloads, injection and stale responses (offline).');
 })().catch(error=>{console.error(error);process.exitCode=1;});

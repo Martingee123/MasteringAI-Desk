@@ -43,7 +43,7 @@ const safe = node(); sectionBadge(safe); sectionBadge(safe,{disposition:'UNAPPRO
 assert.equal(safe.textContent,'Not evaluatedReview required');
 for (const [status,blocked,label,execution] of [
   ['completed',false,'COMPLETED','Completed'],['review_required',false,'Analysis completed — Review required','Completed'],
-  ['failed',true,'Analysis completed — Review required','Completed'],['failed',false,'FAILED','Technical execution failure']]) {
+  ['failed',true,'FAILED','Stopped at a mandatory review gate'],['failed',false,'FAILED','Technical execution failure']]) {
   assert.equal(statusView(status,blocked).label,label);assert.equal(statusView(status,blocked).execution,execution);
 }
 const malicious = node(); findingDetails(malicious,[{explanation:'<script>evil()</script> javascript:evil()'}],'Findings');

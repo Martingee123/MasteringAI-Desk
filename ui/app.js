@@ -23,7 +23,7 @@ function resetReports() {
   auditBundle = null;
   correctionUnits = []; correctionRun = '';
   for (const tab of reportTabs) $(`tab-${tab}`).hidden = false;
-  $('tab-executive').textContent = 'Executive Report';
+  $('tab-executive').textContent = 'Full Analysis Report';
   $('tab-verification').textContent = 'Verification';
   $('tab-appendix').textContent = 'Technical Appendix';
   $('tab-original').textContent = 'Original artifacts';
@@ -40,7 +40,7 @@ function statusView(status, approvalBlocked = false) {
   if (value === 'review_required') return {
     label:'Analysis completed — Review required', execution:'Completed', approval:'Not approved for publication; qualitative review remains unresolved', css:'review_required'};
   if (value === 'failed' && approvalBlocked) return {
-    label:'Analysis completed — Review required', execution:'Completed', approval:'Not approved for publication; a mandatory review gate remains unresolved', css:'review_required'};
+    label:'FAILED', execution:'Stopped at a mandatory review gate', approval:'Not approved for publication', css:'failed'};
   if (value === 'failed') return {label:'FAILED', execution:'Technical execution failure', approval:'Not established', css:'failed'};
   if (value === 'running') return {label:'Running', execution:'In progress', approval:'Pending', css:'running'};
   return {label:'Analysis incomplete', execution:'Incomplete', approval:'Not established', css:'review_required'};
@@ -59,7 +59,12 @@ function findingDetails(parent, findings, title) {
   element('summary', `${title} (${findings.reduce((n,f) => n + (f.raw_findings?.length || 1), 0)})`, details);
   for (const finding of findings) {
     const row = element('div', '', details, 'review-finding');
-    element('p', finding.explanation || finding.text || 'See saved audit records.', row);
+    const original = finding.explanation || finding.text || 'See saved audit records.';
+    const friendly = /reporting period|period.*context/i.test(original) ? 'Reporting period needs verification.' : /numeric|source value|unit|definition|qualifier/i.test(original) ? 'Financial evidence needs review.' : 'This finding needs review.';
+    element('p', friendly, row);
+    if (finding.section) element('p', `Affected section: ${finding.section}`, row, 'note');
+    element('p', finding.blocking === false ? 'Review status: nonblocking' : 'Review status: requires attention', row, 'note');
+    const detail = element('details', '', row); element('summary', 'Original technical finding', detail); element('p', original, detail);
     if (finding.field) element('p', `Affected field: ${finding.field}`, row, 'note');
     if (finding.responsible_role) element('p', `Responsible role: ${finding.responsible_role}`, row, 'note');
     if (finding.raw_findings?.length) {
@@ -442,12 +447,17 @@ function renderDashboard(data) {
   element('p', `Accession: ${filing.accession || 'See saved filing metadata'}`, company, 'note');
   if ((completed || data.revised_draft === true) && ['Buy', 'Sell', 'Hold'].includes(data.recommendation)) {
     const advice = element('div', '', hero, 'advice-card');
-    element('p', data.revised_draft ? 'ADVISOR JUDGMENT · REVIEW PENDING' : 'SAVED ADVISOR JUDGMENT', advice); element('strong', data.recommendation, advice);
+    element('p', data.revised_draft ? 'INVESTMENT RECOMMENDATION · REVIEW PENDING' : 'INVESTMENT RECOMMENDATION', advice); element('strong', data.recommendation, advice);
     element('small', data.revised_draft ? 'Analytical judgment from the revised draft; not independently verified.' : 'Investment interpretation', advice);
   }
+  const thesis = element('div', '', hero, 'thesis-card');
+  element('p', 'INVESTMENT THESIS', thesis, 'eyebrow');
+  element('p', ((completed || data.revised_draft === true) && data.thesis) || (completed ? 'No Advisor thesis was saved in the available overview.' : 'No approved Advisor thesis is available.'), thesis);
+  const reportLink = element('a', 'Open full analysis report', thesis, 'overview-link'); reportLink.href = '#reports';
+  const healthLink = element('a', 'Financial Health', thesis, 'overview-link'); healthLink.href = '#financial-health';
   element('p', data.evidence_scope || 'Saved financial evidence. Advisor interpretations remain distinct from deterministic facts.', target, 'scope-note');
   if (!completed && data.revised_draft === true) {
-    element('p', 'The revised text and Advisor’s Hold judgment await independent verification. No approval is represented.', target, 'review-notice');
+    element('p', 'The revised text and Advisor judgment await independent verification. No approval is represented.', target, 'review-notice');
     if (data.thesis) element('p', `Advisor thesis (draft): ${data.thesis}`, target, 'scope-note');
   } else if (!completed) element('p', 'Mandatory approval or verification is unresolved. No approved investment recommendation is displayed. Available deterministic data does not establish independently verified completion.', target, 'review-notice');
   else if (data.thesis) element('p', `Advisor thesis: ${data.thesis}`, target, 'scope-note');
@@ -474,6 +484,7 @@ function renderDashboard(data) {
       if (notice.field) element('p', `Affected field: ${notice.field}`, details, 'note');
     }
   }
+  element('h3', 'Financial overview', target, 'overview-heading');
   const grid = element('div', '', target, 'metric-grid');
   for (const item of data.indicators || []) {
     const card = element('div', '', grid, 'metric-card');
@@ -484,6 +495,18 @@ function renderDashboard(data) {
   heading('Annual performance', 'Historical SEC observations · no forecasts');
   renderCharts(data.charts?.annual, target);
   heading('Financial Health', 'Definitions and periods preserved');
+  const healthAnchor = element('div', '', target); healthAnchor.id = 'financial-health';
+  const healthGrid = element('div', '', target, 'health-grid');
+  const categories = {'current ratio':'Liquidity', 'quick ratio':'Liquidity', 'operating margin':'Profitability', 'total debt / equity':'Leverage', 'interest coverage':'Debt servicing'};
+  for (const item of data.financial_health || []) {
+    const card = element('article', '', healthGrid, 'health-card');
+    element('p', categories[String(item.label || '').toLowerCase()] || 'Financial Health', card, 'eyebrow');
+    element('h4', item.label, card); element('strong', item.value ?? 'N/A', card);
+    element('p', `Current period: ${item.period || 'Unavailable'} · Previous: ${item.previous ?? 'N/A'} (${item.previous_period || 'period unavailable'})`, card, 'note');
+    element('p', item.definition || 'Definition unavailable', card);
+    element('p', `Source: financial_health.json · ${item.value == null || item.value === 'N/A' ? 'Value unavailable' : 'Saved observation'}`, card, 'note');
+    if (item.reason || item.previous_reason) element('p', [item.reason, item.previous_reason].filter(Boolean).join(' ? '), card, 'note');
+  }
   const wrap = element('div', '', target, 'health-table-wrap');
   attr(wrap, 'role', 'region'); attr(wrap, 'aria-label', 'Financial Health comparison; scroll horizontally on narrow screens'); attr(wrap, 'tabindex', 0);
   const table = element('table', '', wrap, 'health-table');
@@ -918,6 +941,9 @@ function renderDiagnostic(target, markdown, sections = []) {
   const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
   const cells = line => line.split(/(?<!\\)\|/).slice(1, -1).map(x => x.trim().replace(/\\\|/g, '|'));
   let readingParent = target;
+  const reportSections = {'Company Overview':'Company Overview', 'Market Positioning':'Market Positioning and Growth Outlook', 'Valuation':'Valuation Insights', 'Future Developments':'Future Developments', 'Investment Recommendation':'Investment Recommendation'};
+  const sectionNav = target === $('executive-document') ? element('nav', '', target, 'section-navigation') : null;
+  if (sectionNav) attr(sectionNav, 'aria-label', 'Full analysis report sections');
   const append = (tag, text, parent = readingParent) => {
     const node = document.createElement(tag);
     node.textContent = text;
@@ -961,6 +987,10 @@ function renderDiagnostic(target, markdown, sections = []) {
         continue;
       }
       const title = append(`h${Math.min(heading[1].length + 1, 6)}`, heading[2]);
+      if (sectionNav && reportSections[heading[2]]) {
+        title.id = `report-section-${heading[2].toLowerCase().replace(/[^a-z]+/g, '-')}`;
+        const link = element('a', reportSections[heading[2]], sectionNav); link.href = `#${title.id}`;
+      }
       if (target === $('diagnostic-report') && heading[2].startsWith('Draft text: ')) {
         const name = heading[2].slice('Draft text: '.length);
         sectionBadge(title, sections.find(item => item.section === name));
@@ -1049,6 +1079,18 @@ $('download-diagnostic').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
+// The run workspace is the default; the library is an explicit secondary view.
+$('nav-new').addEventListener('click', () => {
+  $('library-workspace').hidden = true;
+  attr($('nav-new'), 'aria-current', 'page');
+  attr($('nav-library'), 'aria-current', 'false');
+});
+$('nav-library').addEventListener('click', () => {
+  $('library-workspace').hidden = false;
+  attr($('nav-library'), 'aria-current', 'page');
+  attr($('nav-new'), 'aria-current', 'false');
+});
+
 $('open-saved').addEventListener('click', async () => {
   const id = $('saved-report').value;
   if (!id || activePoll || $('open-saved').disabled) return;
@@ -1072,6 +1114,7 @@ $('open-saved').addEventListener('click', async () => {
       select.replaceChildren();
       const placeholder = document.createElement('option'); placeholder.value = '';
       placeholder.textContent = 'Select a saved report'; select.append(placeholder);
+      const list = $('library-list'); list.replaceChildren();
       for (const report of saved.reports || []) {
       const option = document.createElement('option');
       option.value = report.id;
@@ -1085,8 +1128,13 @@ $('open-saved').addEventListener('click', async () => {
       option.textContent = `${group}: ${report.name} · ${statusView(report.status).label}`;
       option.title = `Underlying saved status: ${report.status}`;
       select.append(option);
+      const row = element('div', '', list, 'library-row');
+      element('strong', report.ticker || report.name, row);
+      element('span', `${report.name} · ${statusView(report.status).label}`, row, 'note');
+      const open = element('button', 'Open report', row, 'library-open'); open.type = 'button';
+      open.addEventListener('click', () => { if (!activePoll && !$('open-saved').disabled) { select.value = report.id; loadReports(report.id, 'saved-reports'); } });
       }
-      if (select.children.some(option => option.value === previous)) select.value = previous;
+      if (Array.from(select.children).some(option => option.value === previous)) select.value = previous;
     }
     $('show-archived-runs')?.addEventListener('change', event => {
       loadSavedLibrary(event.target.checked).catch(() => showError('Saved report list is unavailable.'));

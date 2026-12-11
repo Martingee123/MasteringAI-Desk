@@ -12,18 +12,25 @@
   </header>
   <main class="workspace">
     <aside class="workspace-controls" aria-label="Research controls">
-      <section class="card saved-card" aria-labelledby="saved-heading">
+      <div class="sidebar-brand">One <span>Desk</span><small>Equity Research</small></div>
+      <nav class="sidebar-nav" aria-label="Workspace navigation">
+        <a href="#run-heading" id="nav-new" aria-current="page">New Analysis</a>
+        <a href="#saved-heading" id="nav-library">Research Library</a>
+      </nav>
+    </aside>
+    <div class="research-column">
+      <section id="library-workspace" class="card saved-card" aria-labelledby="saved-heading" hidden>
         <p class="eyebrow">RESEARCH LIBRARY</p><h2 id="saved-heading">Saved analyses</h2>
         <label for="saved-report">Choose a saved run</label>
         <select id="saved-report"><option value="">Select a saved report</option></select>
         <label class="archive-toggle"><input id="show-archived-runs" type="checkbox"> Show archived runs</label>
         <button id="open-saved" type="button">Open saved report</button>
-        <p class="note">Read saved evidence without starting an analysis or contacting a provider.</p>
+        <p class="note">Read saved evidence without starting an analysis or contacting a provider.</p><div id="library-list" class="library-list"></div>
       </section>
-      <details class="card workflow-tools">
-        <summary>Run a new analysis</summary>
+      <section class="card workflow-tools" id="new-analysis">
+        <p class="eyebrow">RESEARCH WORKSPACE</p>
         <section aria-labelledby="run-heading">
-          <h2 id="run-heading">Workflow controls</h2>
+          <h2 id="run-heading">New Analysis</h2>
           <form id="run-form">
             <label for="ticker">Ticker</label>
             <input id="ticker" name="ticker" required maxlength="20" pattern="[A-Za-z][A-Za-z0-9.-]{0,19}" placeholder="e.g. MRVL" autocomplete="off" spellcheck="false">
@@ -33,15 +40,14 @@
           </form>
           <p class="note">Starts the full One Desk workflow using locally configured provider access.</p>
         </section>
-      </details>
+      </section>
       <section class="card progress-card" aria-labelledby="progress-heading">
-        <div class="progress-head"><h2 id="progress-heading">Workflow</h2><span id="status" class="status">Ready</span></div>
+        <div class="progress-head"><h2 id="progress-heading">Workflow Execution</h2><span id="status" class="status">Ready</span></div>
         <p id="current-stage" role="status">Choose saved research or start an analysis.</p>
         <p class="elapsed">Elapsed: <span id="elapsed">0.0</span><span id="elapsed-unit">s</span> <span id="stage-elapsed"></span></p>
         <ol id="stages" aria-label="One Desk stages" aria-live="polite"></ol>
       </section>
-    </aside>
-    <div class="research-column">
+
       <div id="error" class="error" role="alert" hidden></div>
       <section id="overview-empty" class="card welcome">
         <p class="eyebrow">EVIDENCE FIRST</p><h2>Financial research, with the audit trail in view.</h2>
@@ -66,11 +72,11 @@
         </details>
       </section>
       <section id="reports" class="card report-workspace" aria-labelledby="reports-heading" hidden>
-        <div class="progress-head"><div><p class="eyebrow">RESEARCH &amp; AUDIT</p><h2 id="reports-heading">Report library</h2></div><span id="library-status" class="status"></span></div>
+        <div class="progress-head"><div><p class="eyebrow">RESEARCH &amp; AUDIT</p><h2 id="reports-heading">Full Analysis Report</h2></div><span id="library-status" class="status"></span></div>
         <p id="presentation-error" class="note" role="status" hidden></p>
         <nav id="report-downloads" class="downloads" aria-label="Report downloads"></nav>
         <nav class="report-tabs" role="tablist" aria-label="Report viewer">
-          <button id="tab-executive" type="button" role="tab" aria-controls="panel-executive" aria-selected="true">Executive Report</button>
+          <button id="tab-executive" type="button" role="tab" aria-controls="panel-executive" aria-selected="true">Full Analysis Report</button>
           <button id="tab-verification" type="button" role="tab" aria-controls="panel-verification" aria-selected="false" tabindex="-1">Verification</button>
           <button id="tab-appendix" type="button" role="tab" aria-controls="panel-appendix" aria-selected="false" tabindex="-1">Technical Appendix</button>
           <button id="tab-original" type="button" role="tab" aria-controls="panel-original" aria-selected="false" tabindex="-1">Original artifacts</button>
